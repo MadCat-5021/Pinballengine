@@ -12,7 +12,7 @@ This document describes **how the software is structured and behaves**. Project 
 
 The following decisions are the starting design. Items marked **provisional** must be validated by implementation and hardware tests.
 
-| ID | Decision | Rationale | Status |
+| ID   | Decision | Rationale | Status |
 | --- | --- | --- | --- |
 | AD-01 | One Python application with separated modules | Avoid inter-process complexity in the first release | Adopted |
 | AD-02 | One serialized game-event consumer owns mutable game state | Predictable event ordering and reproducible tests | Adopted |
