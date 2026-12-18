@@ -50,7 +50,7 @@ Startup sequence:
 1. Parse execution mode (`simulation` or `hardware`).
 2. Load and validate configuration.
 3. Initialize logging and clock.
-4. Construct adapters, dispatcher, shot recognizer, and game engine.
+4. Construct adapters, dispatcher, Group Engine, and game engine.
 5. Start the input source with coil outputs disarmed.
 6. Enter the event-processing loop.
 7. Arm physical outputs only after separately defined hardware safety checks.
@@ -105,7 +105,7 @@ Rules:
 
 **Open decision:** whether switch polling runs in a dedicated thread or an asynchronous task. Measure real Pi scan jitter before selecting an implementation. Neither choice provides hard real-time guarantees.
 
-### 3.5 Shot recognizer
+### 3.5 Group Engine
 
 **Input:** `SwitchClosed` events and clock/timeouts.
 
@@ -186,18 +186,91 @@ Events are immutable after creation. Use `time.monotonic_ns()` in production; in
 | 1 | Switch adapter | Mux 1/channel 7 changes | Raw transition for `orbit_entry` |
 | 2 | Switch filter | Raw transition | `SwitchClosed(orbit_entry)` |
 | 3 | Dispatcher | Switch event | Delivered to recognizer and interested rules |
-| 4 | Shot recognizer | Sequence completed | `ShotCompleted(left_orbit)` |
+| 4 | Group Engine | Sequence completed | `ShotCompleted(left_orbit)` |
 | 5 | Game engine | Completed shot | Score update and effect requests |
 | 6 | Output services | Effect requests | Display, audio, Arduino commands |
 
 Events emitted by handlers should be appended to the queue, not recursively dispatched. This prevents unexpected reentrancy and makes ordering inspectable.
+
+### Group and Sequence Recognition Rules
+
+The Group Engine supports two recognition types: ALL and SEQUENCE.
+
+#### General Rules
+
+- A group contains one or more switches.
+- A switch may belong to multiple groups and sequences.
+- Each group maintains its own independent state.
+- Every switch activation is evaluated by all relevant groups.
+- A single switch activation may complete multiple groups.
+- All groups and sequences are repeatable.
+- Every group automatically resets immediately after completion.
+- The event that completes a group cannot start its next cycle.
+
+#### ALL Groups
+
+- All switches must be activated at least once.
+- Switch activation order is irrelevant.
+- Unrelated switch activations are ignored.
+- Repeated activations of the same switch are allowed.
+- A group completes when all its switches have been activated.
+- After completion, the group resets automatically.
+- A single-switch group is represented as ALL with one switch.
+
+#### SEQUENCE Groups
+
+- Switches must be activated in the exact configured order.
+- The first switch represents the entry point of the sequence.
+- Only the first switch can start a new sequence.
+- Every subsequent switch activation must match the expected switch.
+- Unrelated switch activations immediately invalidate the sequence.
+- Repeated activations immediately invalidate the sequence.
+- A second activation of the entry switch indicates a rollback.
+- A rollback immediately invalidates the sequence.
+- An invalidated sequence resets immediately.
+- The event causing a failure cannot start a new attempt.
+- After failure, the sequence waits for a new entry activation.
+- A sequence completes when its final switch is activated.
+- After completion, the sequence resets automatically.
+- No sequence timeout is required in the initial implementation.
+
+#### Sequence Failure Reasons
+
+The Group Engine distinguishes the following outcomes:
+
+- COMPLETED: All switches were activated in the correct order.
+- ROLLBACK: The entry switch was activated again before completion.
+- WRONG_SWITCH: An unexpected switch interrupted the sequence.
+
+A failed sequence may generate a SequenceFailed event
+for diagnostics and future game rules.
+
+#### Event Processing
+
+- Only SwitchClosed events contribute to group recognition.
+- SwitchOpened events do not advance or invalidate groups.
+- Events are processed in the order delivered by the Event Dispatcher.
+- Each event is processed at most once per group.
+- Resetting one group does not affect other groups.
+- Group recognition does not award points directly.
+
+#### Recognition Events
+
+The Group Engine may publish:
+
+- GroupCompleted(group_id)
+- SequenceFailed(group_id, reason)
+
+These events are processed by the Event Dispatcher.
+
+The Game Engine determines the gameplay consequences.
 
 ## 5. State ownership and data flow
 
 | State | Owner | Readers |
 | --- | --- | --- |
 | Raw/debounced switch states | Switch service | Diagnostics, event producer |
-| Active shot candidates | Shot recognizer | Diagnostics |
+| Active shot candidates | Group Engine | Diagnostics |
 | Current player, ball, score, modes | Game engine | Display, audio, logging via snapshots/events |
 | Output connection health | Individual adapter | Host, diagnostics |
 | Coil armed/fault status | Independent safety system and coil adapter | Host, diagnostics |
