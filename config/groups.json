@@ -1,0 +1,14 @@
+{
+    "groups": [
+        {
+            "id": "gates",
+            "type": "ALL",
+            "switches": ["gate_1", "gate_2", "gate_3", "gate_4"]
+        },
+        {
+            "id": "right_ramp",
+            "type": "SEQUENCE",
+            "switches": ["ramp_entry", "orbit_rear", "orbit_front"]
+        }
+    ]
+}

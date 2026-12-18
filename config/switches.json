@@ -17,11 +17,67 @@
             "type": "mechanical"
         },
         {
-            "id": "left_ramp_entry",
+            "id": "left_ramp",
             "name": "Left Ramp Entry",
             "mux": 0,
             "channel": 2,
             "debounce_ms": 10,
+            "type": "mechanical"
+        },
+        {
+            "id": "right_ramp",
+            "name": "Right Ramp Entry",
+            "mux": 0,
+            "channel": 3,
+            "debounce_ms": 5,
+            "type": "mechanical"
+        },
+        {
+            "id": "orbit_front",
+            "name": "Orbit front",
+            "mux": 0,
+            "channel": 4,
+            "debounce_ms": 5,
+            "type": "mechanical"
+        },
+        {
+            "id": "orbit_rear",
+            "name": "Orbit rear",
+            "mux": 0,
+            "channel": 5,
+            "debounce_ms": 5,
+            "type": "mechanical"
+        },
+        {
+            "id": "gate_1",
+            "name": "Gate 1",
+            "mux": 0,
+            "channel": 6,
+            "debounce_ms": 5,
+            "type": "mechanical"
+        },
+        {
+            "id": "gate_2",
+            "name": "Gate 2",
+            "mux": 0,
+            "channel": 7,
+            "debounce_ms": 5,
+            "type": "mechanical"
+        },
+        {
+            "id": "gate_3",
+            "name": "Gate 3",
+            "mux": 0,
+            "channel": 8,
+            "debounce_ms": 5,
+            "type": "mechanical"
+        },
+        {
+            "id": "gate_4",
+            "name": "Gate 4",
+            "mux": 0,
+            "channel": 9,
+            "debounce_ms": 5,
             "type": "mechanical"
         }
     ]
