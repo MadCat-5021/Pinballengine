@@ -8,7 +8,7 @@
         {
             "id": "right_ramp",
             "type": "SEQUENCE",
-            "switches": ["ramp_entry", "orbit_rear", "orbit_front"]
+            "switches": ["right_ramp", "orbit_rear", "orbit_front"]
         }
     ]
 }
