@@ -19,3 +19,19 @@ def test_run() -> None:
     application = PinballApplication()
     application.run()
     assert application.is_running is False
+
+def test_dispatcher_initialization() -> None:
+    """Verify that the application initializes an event dispatcher."""
+    application = PinballApplication()
+    assert application.dispatcher is not None
+
+def test_application_event_processing() -> None:
+    """Verify that the application processes queued events."""
+    from pinballengine.core.events import SwitchClosed
+    application = PinballApplication()
+    received = []
+    application.dispatcher.subscribe(SwitchClosed, received.append)
+    application.dispatcher.publish(SwitchClosed(switch_id="test_switch"))
+    application.process_events()
+    assert len(received) == 1
+    assert received[0].switch_id == "test_switch"
