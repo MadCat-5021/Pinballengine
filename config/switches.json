@@ -1,0 +1,28 @@
+{
+    "switches": [
+        {
+            "id": "left_sling",
+            "name": "Left Slingshot",
+            "mux": 0,
+            "channel": 0,
+            "debounce_ms": 5,
+            "type": "mechanical"
+        },
+        {
+            "id": "right_sling",
+            "name": "Right Slingshot",
+            "mux": 0,
+            "channel": 1,
+            "debounce_ms": 5,
+            "type": "mechanical"
+        },
+        {
+            "id": "left_ramp_entry",
+            "name": "Left Ramp Entry",
+            "mux": 0,
+            "channel": 2,
+            "debounce_ms": 10,
+            "type": "mechanical"
+        }
+    ]
+}
