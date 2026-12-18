@@ -1,7 +1,7 @@
 """Pinballengine application lifecycle management."""
 
 from pinballengine.core.dispatcher import EventDispatcher
-from pinballengine.core.events import SwitchClosed
+from pinballengine.hardware.simulator.switches import SwitchSimulator
 
 class PinballApplication:
     """Manage application initialization, execution, and shutdown."""
@@ -9,9 +9,13 @@ class PinballApplication:
         """Initialize application state."""
         self.is_running = False
         self.dispatcher = EventDispatcher()
+        self.switches = SwitchSimulator(self.dispatcher)
     def initialize(self) -> None:
         """Initialize application components."""
         print("Initializing Pinballengine...")
+        self.switches.register("left_sling")
+        self.switches.register("right_sling")
+        self.switches.register("left_ramp_entry")
     def run(self) -> None:
         """Run the application."""
         try:
