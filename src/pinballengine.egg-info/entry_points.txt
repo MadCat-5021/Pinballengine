@@ -1,0 +1,2 @@
+[console_scripts]
+pinballengine = pinballengine.app:main
