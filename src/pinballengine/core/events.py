@@ -17,3 +17,14 @@ class SwitchClosed(Event):
 class SwitchOpened(Event):
     """Represent a switch release."""
     switch_id: str
+
+@dataclass(frozen=True)
+class GroupCompleted(Event):
+    """Represent completion of an ALL or SEQUENCE group."""
+    group_id: str
+
+@dataclass(frozen=True)
+class SequenceFailed(Event):
+    """Represent failure of a SEQUENCE group."""
+    group_id: str
+    reason: str

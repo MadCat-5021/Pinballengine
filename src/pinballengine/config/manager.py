@@ -46,3 +46,45 @@ class ConfigurationManager:
                 raise ValueError(f"Invalid debounce value: {debounce}")
             switch_ids.add(switch_id)
             mux_channels.add((mux, channel))
+    def load_groups(self) -> list[dict]:
+        """Load and validate group configuration."""
+        file_path = self.config_dir / "groups.json"
+        with file_path.open("r", encoding="utf-8") as file:
+            data = json.load(file)
+        if not isinstance(data, dict) or not isinstance(data.get("groups"), list):
+            raise ValueError("Invalid group configuration format")
+        groups = data["groups"]
+        switches = self.load_switches()
+        switch_ids = {switch["id"] for switch in switches}
+        self._validate_groups(groups, switch_ids)
+        return groups
+    def _validate_groups(self, groups: list[dict], switch_ids: set[str]) -> None:
+        """Validate group identifiers, types, and switch references."""
+        group_ids = set()
+        for group in groups:
+            if not isinstance(group, dict):
+                raise ValueError("Invalid group entry")
+            required = ("id", "type", "switches")
+            if any(key not in group for key in required):
+                raise ValueError("Missing required group configuration field")
+            group_id = group["id"]
+            group_type = group["type"]
+            group_switches = group["switches"]
+            if not isinstance(group_id, str) or not group_id:
+                raise ValueError("Invalid group identifier")
+            if group_id in group_ids:
+                raise ValueError(f"Duplicate group identifier: {group_id}")
+            if group_type not in ("ALL", "SEQUENCE"):
+                raise ValueError(f"Invalid group type: {group_type}")
+            if not isinstance(group_switches, list) or not group_switches:
+                raise ValueError(f"Group must contain at least one switch: {group_id}")
+            seen_switches = set()
+            for switch_id in group_switches:
+                if not isinstance(switch_id, str) or not switch_id:
+                    raise ValueError(f"Invalid switch identifier in group: {group_id}")
+                if switch_id in seen_switches:
+                    raise ValueError(f"Duplicate switch in group: {switch_id}")
+                if switch_id not in switch_ids:
+                    raise ValueError(f"Unknown switch in group: {switch_id}")
+                seen_switches.add(switch_id)
+            group_ids.add(group_id)

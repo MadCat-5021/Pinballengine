@@ -2,6 +2,7 @@
 
 from pinballengine.config.manager import ConfigurationManager
 from pinballengine.core.dispatcher import EventDispatcher
+from pinballengine.core.groups import GroupEngine
 from pinballengine.hardware.simulator.switches import SwitchSimulator
 
 class PinballApplication:
@@ -12,6 +13,7 @@ class PinballApplication:
         self.dispatcher = EventDispatcher()
         self.switches = SwitchSimulator(self.dispatcher)
         self.config = ConfigurationManager(config_dir)
+        self.group_engine = None
         self._initialized = False
     def initialize(self) -> None:
         """Load configuration and initialize application components."""
@@ -21,6 +23,8 @@ class PinballApplication:
         switch_config = self.config.load_switches()
         for switch in switch_config:
             self.switches.register(switch["id"])
+        group_config = self.config.load_groups()
+        self.group_engine = GroupEngine(self.dispatcher, group_config)
         self._initialized = True
     def run(self) -> None:
         """Run the application."""
