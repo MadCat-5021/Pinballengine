@@ -1,9 +1,11 @@
 """Switch input adapters for keyboard and multiplexer hardware."""
 
+import os
+import sys
 import time
 from collections.abc import Callable, Mapping
 from queue import Empty, SimpleQueue
-from typing import Protocol
+from typing import Protocol, TextIO
 
 from pinballengine.hardware.simulator.switches import SwitchSimulator
 
@@ -16,6 +18,16 @@ class MultiplexerReader(Protocol):
     def read_mux(self, mux: int) -> bool: ...
 
     def close(self) -> None: ...
+
+
+class SwitchInputSource(Protocol):
+    """Provide switch states to the application event loop."""
+
+    def start(self) -> None: ...
+
+    def poll(self) -> None: ...
+
+    def stop(self) -> None: ...
 
 
 class KeyboardSwitchInput:
@@ -84,6 +96,85 @@ class KeyboardSwitchInput:
         return name.lower() if isinstance(name, str) else ""
 
 
+class TerminalKeyboardSwitchInput:
+    """Turn mapped terminal key presses into momentary switch events."""
+
+    def __init__(
+        self,
+        switches: SwitchSimulator,
+        key_mapping: Mapping[str, str],
+        *,
+        key_reader: Callable[[], str | None] | None = None,
+        stream: TextIO | None = None,
+    ) -> None:
+        self.switches = switches
+        self._key_mapping: dict[str, str] = {}
+        for key, switch_id in key_mapping.items():
+            normalized_key = key.strip().lower()
+            if len(normalized_key) != 1 or normalized_key in self._key_mapping:
+                raise ValueError(f"Terminal keys must be unique single characters: {key}")
+            switches.is_closed(switch_id)
+            self._key_mapping[normalized_key] = switch_id
+        self._key_reader = key_reader
+        self._stream = stream or sys.stdin
+        self._terminal_state = None
+        self._terminal_fd: int | None = None
+
+    def start(self) -> None:
+        """Prepare non-blocking character input from the controlling terminal."""
+        if self._key_reader is not None:
+            return
+        if os.name == "nt":
+            import msvcrt
+
+            self._key_reader = lambda: msvcrt.getwch() if msvcrt.kbhit() else None
+        else:
+            import select
+            import termios
+            import tty
+
+            self._terminal_fd = self._stream.fileno()
+            if self._stream.isatty():
+                self._terminal_state = termios.tcgetattr(self._terminal_fd)
+                tty.setraw(self._terminal_fd)
+                raw_state = termios.tcgetattr(self._terminal_fd)
+                raw_state[1] |= termios.OPOST | getattr(termios, "ONLCR", 0)
+                termios.tcsetattr(self._terminal_fd, termios.TCSADRAIN, raw_state)
+
+            def read_character() -> str | None:
+                ready, _, _ = select.select([self._terminal_fd], [], [], 0)
+                if not ready:
+                    return None
+                return os.read(self._terminal_fd, 1).decode("utf-8", errors="ignore")
+
+            self._key_reader = read_character
+        print("Keyboard ready: mapped keys pulse switches; press Ctrl+C to stop.", flush=True)
+
+    def poll(self) -> None:
+        """Process available key presses without blocking the event loop."""
+        if self._key_reader is None:
+            return
+        while (key := self._key_reader()) is not None:
+            if key == "":
+                self._key_reader = lambda: None
+                return
+            if key == "\x03":
+                raise KeyboardInterrupt
+            switch_id = self._key_mapping.get(key.lower())
+            if switch_id is not None:
+                print(f"Key {key!r} -> switch {switch_id}", flush=True)
+                self.switches.close(switch_id)
+                self.switches.open(switch_id)
+
+    def stop(self) -> None:
+        """Restore terminal settings after the app exits."""
+        if self._terminal_state is not None and self._terminal_fd is not None:
+            import termios
+
+            termios.tcsetattr(self._terminal_fd, termios.TCSADRAIN, self._terminal_state)
+            self._terminal_state = None
+
+
 class MultiplexerSwitchInput:
     """Scan four 16-channel multiplexers and debounce their switch states."""
 
@@ -113,6 +204,9 @@ class MultiplexerSwitchInput:
                 switch["debounce_ms"] * 1_000_000,
             )
             self._states[switch_id] = switches.is_closed(switch_id)
+
+    def start(self) -> None:
+        """The GPIO reader is initialized when the adapter is constructed."""
 
     def poll(self) -> None:
         """Read every configured mux channel and publish stable transitions."""

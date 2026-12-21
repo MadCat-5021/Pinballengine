@@ -1,8 +1,16 @@
 """Tests for keyboard and multiplexer switch inputs."""
 
+import os
+
+import pytest
+
 from pinballengine.core.dispatcher import EventDispatcher
 from pinballengine.core.events import SwitchClosed, SwitchOpened
-from pinballengine.hardware.inputs import KeyboardSwitchInput, MultiplexerSwitchInput
+from pinballengine.hardware.inputs import (
+    KeyboardSwitchInput,
+    MultiplexerSwitchInput,
+    TerminalKeyboardSwitchInput,
+)
 from pinballengine.hardware.simulator.switches import SwitchSimulator
 
 
@@ -41,6 +49,71 @@ def test_keyboard_key_transitions_publish_switch_events() -> None:
     assert switches.is_closed("left_sling") is False
     assert len(closed_events) == 1
     assert len(opened_events) == 1
+
+
+def test_terminal_key_pulses_switch_and_publishes_both_events(capsys) -> None:
+    dispatcher = EventDispatcher()
+    switches = SwitchSimulator(dispatcher)
+    switches.register("left_sling")
+    keys = iter(("a", None))
+    terminal = TerminalKeyboardSwitchInput(
+        switches,
+        {"a": "left_sling"},
+        key_reader=lambda: next(keys),
+    )
+    closed_events = []
+    opened_events = []
+    dispatcher.subscribe(SwitchClosed, closed_events.append)
+    dispatcher.subscribe(SwitchOpened, opened_events.append)
+
+    terminal.poll()
+    dispatcher.process()
+
+    assert switches.is_closed("left_sling") is False
+    assert len(closed_events) == 1
+    assert len(opened_events) == 1
+    assert capsys.readouterr().out == "Key 'a' -> switch left_sling\n"
+
+
+def test_terminal_input_stops_reading_after_eof() -> None:
+    dispatcher = EventDispatcher()
+    switches = SwitchSimulator(dispatcher)
+    terminal = TerminalKeyboardSwitchInput(
+        switches,
+        {},
+        key_reader=lambda: "",
+    )
+
+    terminal.poll()
+    terminal.poll()
+
+
+def test_terminal_input_preserves_newlines_and_restores_terminal() -> None:
+    if os.name == "nt":
+        pytest.skip("Unix terminal modes are unavailable on Windows")
+    import pty
+    import termios
+
+    master_fd, slave_fd = pty.openpty()
+    try:
+        with os.fdopen(os.dup(slave_fd), "r") as stream:
+            dispatcher = EventDispatcher()
+            switches = SwitchSimulator(dispatcher)
+            terminal = TerminalKeyboardSwitchInput(switches, {}, stream=stream)
+            original_state = termios.tcgetattr(slave_fd)
+
+            terminal.start()
+            raw_state = termios.tcgetattr(slave_fd)
+            assert raw_state[1] & termios.OPOST
+            if hasattr(termios, "ONLCR"):
+                assert raw_state[1] & termios.ONLCR
+
+            terminal.stop()
+
+            assert termios.tcgetattr(slave_fd) == original_state
+    finally:
+        os.close(master_fd)
+        os.close(slave_fd)
 
 
 def test_multiplexer_input_debounces_active_low_switch() -> None:

@@ -4,7 +4,7 @@ import json
 
 from pinballengine.core.events import SwitchClosed
 from pinballengine.app import PinballApplication
-from pinballengine.hardware.inputs import KeyboardSwitchInput
+from pinballengine.hardware.inputs import KeyboardSwitchInput, TerminalKeyboardSwitchInput
 
 def test_initial_state() -> None:
     """Verify that a new application is not running."""
@@ -40,6 +40,51 @@ def test_application_event_processing() -> None:
     assert len(received) == 1
     assert received[0].switch_id == "test_switch"
 
+def test_application_reports_completed_group(capsys, tmp_path) -> None:
+    """Verify keyboard-compatible switch events report a completed group."""
+    import json
+
+    switch = {
+        "id": "left_sling",
+        "name": "Left Sling",
+        "mux": 0,
+        "channel": 0,
+        "debounce_ms": 5,
+        "type": "mechanical",
+    }
+    (tmp_path / "switches.json").write_text(json.dumps({"switches": [switch]}), encoding="utf-8")
+    (tmp_path / "groups.json").write_text(
+        json.dumps({"groups": [{"id": "left_sling_shot", "type": "ALL", "switches": ["left_sling"]}]}),
+        encoding="utf-8",
+    )
+    application = PinballApplication(str(tmp_path))
+    application.initialize()
+
+    application.dispatcher.publish(SwitchClosed(switch_id="left_sling"))
+    application.process_events()
+
+    assert "Group completed: left_sling_shot" in capsys.readouterr().out
+
+def test_application_reports_sequence_failure(capsys, tmp_path) -> None:
+    """Verify interrupted switch sequences show a readable reason."""
+    import json
+
+    switches = [
+        {"id": switch_id, "name": switch_id, "mux": 0, "channel": channel, "debounce_ms": 5, "type": "mechanical"}
+        for channel, switch_id in enumerate(("ramp_entry", "ramp_exit", "escape"))
+    ]
+    groups = [{"id": "left_ramp", "type": "SEQUENCE", "switches": ["ramp_entry", "ramp_exit"]}]
+    (tmp_path / "switches.json").write_text(json.dumps({"switches": switches}), encoding="utf-8")
+    (tmp_path / "groups.json").write_text(json.dumps({"groups": groups}), encoding="utf-8")
+    application = PinballApplication(str(tmp_path))
+    application.initialize()
+
+    application.dispatcher.publish(SwitchClosed(switch_id="ramp_entry"))
+    application.dispatcher.publish(SwitchClosed(switch_id="escape"))
+    application.process_events()
+
+    assert "Sequence failed: left_ramp (WRONG_SWITCH)" in capsys.readouterr().out
+
 def test_keyboard_mode_routes_key_events_through_application(tmp_path, monkeypatch) -> None:
     """Verify that keyboard input reaches the app's normal switch events."""
     switch = {
@@ -67,4 +112,49 @@ def test_keyboard_mode_routes_key_events_through_application(tmp_path, monkeypat
 
     assert application.switches.is_closed("left_sling") is True
     assert len(received) == 1
+    application.shutdown()
+
+def test_raspberry_mode_can_run_mux_and_terminal_keyboard_together(tmp_path, monkeypatch) -> None:
+    """Verify Raspberry switch scans and keyboard input share one app loop."""
+    import json
+
+    import pinballengine.app as app_module
+
+    switch = {
+        "id": "left_sling",
+        "name": "Left Sling",
+        "mux": 0,
+        "channel": 0,
+        "debounce_ms": 5,
+        "type": "mechanical",
+    }
+    (tmp_path / "switches.json").write_text(json.dumps({"switches": [switch]}), encoding="utf-8")
+    (tmp_path / "groups.json").write_text(json.dumps({"groups": []}), encoding="utf-8")
+    (tmp_path / "keyboard.json").write_text(
+        json.dumps({"keys": {"a": "left_sling"}}),
+        encoding="utf-8",
+    )
+    (tmp_path / "hardware.json").write_text(
+        json.dumps({"select_pins": [5, 6, 13, 19], "mux_pins": [12, 16, 20, 21]}),
+        encoding="utf-8",
+    )
+
+    class FakeReader:
+        def select_channel(self, channel: int) -> None:
+            pass
+
+        def read_mux(self, mux: int) -> bool:
+            return True
+
+        def close(self) -> None:
+            pass
+
+    monkeypatch.setattr(app_module, "RaspberryPiMuxReader", lambda *args, **kwargs: FakeReader())
+    monkeypatch.setattr(TerminalKeyboardSwitchInput, "start", lambda self: None)
+    application = PinballApplication(str(tmp_path), input_mode="raspberry", keyboard_input="terminal")
+
+    application.initialize()
+
+    assert len(application.input_sources) == 2
+    assert application.input_source is application.input_sources[0]
     application.shutdown()

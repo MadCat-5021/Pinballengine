@@ -5,23 +5,42 @@ import time
 
 from pinballengine.config.manager import ConfigurationManager
 from pinballengine.core.dispatcher import EventDispatcher
+from pinballengine.core.events import GroupCompleted, SequenceFailed
 from pinballengine.core.groups import GroupEngine
-from pinballengine.hardware.inputs import KeyboardSwitchInput, MultiplexerSwitchInput
+from pinballengine.hardware.inputs import (
+    KeyboardSwitchInput,
+    MultiplexerSwitchInput,
+    SwitchInputSource,
+    TerminalKeyboardSwitchInput,
+)
 from pinballengine.hardware.raspberry_mux import RaspberryPiMuxReader
 from pinballengine.hardware.simulator.switches import SwitchSimulator
 
 class PinballApplication:
     """Manage application initialization, execution, and shutdown."""
-    def __init__(self, config_dir: str = "config", input_mode: str = "simulator") -> None:
+    def __init__(
+        self,
+        config_dir: str = "config",
+        input_mode: str = "simulator",
+        keyboard_input: str = "none",
+    ) -> None:
         """Initialize application state and components."""
-        if input_mode not in ("simulator", "keyboard", "raspberry"):
+        if input_mode not in ("simulator", "keyboard", "terminal", "raspberry"):
             raise ValueError(f"Unsupported input mode: {input_mode}")
+        if keyboard_input not in ("none", "terminal", "desktop"):
+            raise ValueError(f"Unsupported keyboard input: {keyboard_input}")
+        if input_mode in ("keyboard", "terminal") and keyboard_input != "none":
+            raise ValueError("Select keyboard input either with input_mode or keyboard_input, not both")
         self.is_running = False
         self.input_mode = input_mode
+        self.keyboard_input = keyboard_input
         self.dispatcher = EventDispatcher()
+        self.dispatcher.subscribe(GroupCompleted, self._on_group_completed)
+        self.dispatcher.subscribe(SequenceFailed, self._on_sequence_failed)
         self.switches = SwitchSimulator(self.dispatcher)
         self.config = ConfigurationManager(config_dir)
-        self.input_source = None
+        self.input_source: SwitchInputSource | None = None
+        self.input_sources: list[SwitchInputSource] = []
         self.group_engine = None
         self._initialized = False
     def initialize(self) -> None:
@@ -34,13 +53,7 @@ class PinballApplication:
             self.switches.register(switch["id"])
         group_config = self.config.load_groups()
         self.group_engine = GroupEngine(self.dispatcher, group_config)
-        if self.input_mode == "keyboard":
-            self.input_source = KeyboardSwitchInput(
-                self.switches,
-                self.config.load_keyboard_mapping(),
-            )
-            self.input_source.start()
-        elif self.input_mode == "raspberry":
+        if self.input_mode == "raspberry":
             hardware = self.config.load_hardware()
             reader = RaspberryPiMuxReader(
                 hardware["select_pins"],
@@ -48,20 +61,45 @@ class PinballApplication:
                 active_low=hardware.get("active_low", True),
                 settle_time_us=hardware.get("settle_time_us", 10),
             )
-            self.input_source = MultiplexerSwitchInput(
-                self.switches,
-                switch_config,
-                reader,
-                active_low=hardware.get("active_low", True),
+            self._add_input_source(
+                MultiplexerSwitchInput(
+                    self.switches,
+                    switch_config,
+                    reader,
+                    active_low=hardware.get("active_low", True),
+                )
+            )
+        if self.input_mode == "keyboard" or self.keyboard_input == "desktop":
+            self._add_input_source(
+                KeyboardSwitchInput(self.switches, self.config.load_keyboard_mapping())
+            )
+        elif self.input_mode == "terminal" or self.keyboard_input == "terminal":
+            self._add_input_source(
+                TerminalKeyboardSwitchInput(self.switches, self.config.load_keyboard_mapping())
             )
         self._initialized = True
+
+    @staticmethod
+    def _on_group_completed(event: GroupCompleted) -> None:
+        print(f"Group completed: {event.group_id}", flush=True)
+
+    @staticmethod
+    def _on_sequence_failed(event: SequenceFailed) -> None:
+        print(f"Sequence failed: {event.group_id} ({event.reason})", flush=True)
+
+    def _add_input_source(self, source: SwitchInputSource) -> None:
+        source.start()
+        self.input_sources.append(source)
+        if self.input_source is None:
+            self.input_source = source
+
     def run(self) -> None:
         """Run the application."""
         try:
             self.initialize()
             self.is_running = True
             print("Pinballengine started.")
-            if self.input_mode == "simulator":
+            if not self.input_sources:
                 self.process_events()
             else:
                 while self.is_running:
@@ -71,15 +109,16 @@ class PinballApplication:
             self.shutdown()
     def process_events(self) -> None:
         """Process pending application events."""
-        if self.input_source is not None:
-            self.input_source.poll()
+        for source in self.input_sources:
+            source.poll()
         self.dispatcher.process()
     def shutdown(self) -> None:
         """Shut down application components."""
         self.is_running = False
-        if self.input_source is not None:
-            self.input_source.stop()
-            self.input_source = None
+        for source in reversed(self.input_sources):
+            source.stop()
+        self.input_sources.clear()
+        self.input_source = None
         print("Pinballengine stopped.")
 
 def main() -> None:
@@ -87,12 +126,18 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Run Pinballengine with a selected switch input")
     parser.add_argument(
         "--input",
-        choices=("simulator", "keyboard", "raspberry"),
-        default="keyboard",
-        help="switch input source (default: keyboard)",
+        choices=("simulator", "terminal", "keyboard", "raspberry"),
+        default="terminal",
+        help="switch input source (default: terminal)",
+    )
+    parser.add_argument(
+        "--keyboard-input",
+        choices=("none", "terminal", "desktop"),
+        default="none",
+        help="add keyboard input alongside Raspberry Pi mux input",
     )
     args = parser.parse_args()
-    application = PinballApplication(input_mode=args.input)
+    application = PinballApplication(input_mode=args.input, keyboard_input=args.keyboard_input)
     application.run()
 
 if __name__ == "__main__":

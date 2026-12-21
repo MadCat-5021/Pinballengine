@@ -85,19 +85,30 @@ or game rules.
 
 #### Switch input modes
 
-Run the keyboard simulator on a development computer with:
+Run the keyboard simulator in a terminal during development:
 
-    pip install -e ".[keyboard]"
-    pinballengine --input keyboard
+    python -m pip install -e .
+    pinballengine --input terminal
 
-`config/keyboard.json` maps key names to switch IDs. A key press closes the
-switch and releasing it opens the switch. On Linux, `pynput` requires an
-available desktop keyboard session.
+`config/keyboard.json` maps single-character keys to switch IDs. Each keypress
+generates a short close/open pulse, which lets the game logic be exercised from
+a terminal. Press `Ctrl+C` to stop the app.
 
-On the Raspberry Pi, install the GPIO adapter and select the physical input:
+On the Raspberry Pi, the four muxes can run alongside terminal keyboard input:
 
     pip install -e ".[raspberry]"
-    pinballengine --input raspberry
+    pinballengine --input raspberry --keyboard-input terminal
+
+This terminal keyboard source reads from the terminal that launched the app.
+For a Raspberry Pi desktop session, install the keyboard extra and use the
+desktop keyboard listener instead:
+
+    pip install -e ".[keyboard]"
+    pinballengine --input raspberry --keyboard-input desktop
+
+The desktop listener uses `pynput`; on Linux it requires a graphical keyboard
+session. The terminal source works without a graphical session as long as the
+app is running in an interactive terminal.
 
 Hardware mode reads `config/hardware.json`. Configure four BCM GPIO numbers in
 `select_pins` for the shared S0-S3 address lines and four BCM GPIO numbers in
@@ -117,8 +128,8 @@ in `config/switches.json` selects one of four muxes (`mux`: 0-3) and one of its
 16 channels (`channel`: 0-15). Debounce uses that switch's `debounce_ms` value.
 
 The default app API remains in simulator mode for tests and library use. The
-command-line entry point defaults to keyboard mode; use `--input simulator`
-for a one-shot, hardware-free run.
+command-line entry point defaults to terminal keyboard mode; use
+`--input simulator` for a one-shot, hardware-free run.
 
 ### 2.4 Coils
 
