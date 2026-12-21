@@ -81,10 +81,42 @@
             "type": "mechanical"
         },
         {
+            "id": "tire_1",
+            "name": "Tire 1",
+            "mux": 0,
+            "channel": 10,
+            "debounce_ms": 5,
+            "type": "mechanical"
+        },
+        {
+            "id": "tire_2",
+            "name": "tire 2",
+            "mux": 0,
+            "channel": 11,
+            "debounce_ms": 5,
+            "type": "mechanical"
+        },
+        {
+            "id": "tire_3",
+            "name": "Tire 3",
+            "mux": 0,
+            "channel": 12,
+            "debounce_ms": 5,
+            "type": "mechanical"
+        },
+        {
+            "id": "tire_4",
+            "name": "Tire 4",
+            "mux": 0,
+            "channel": 13,
+            "debounce_ms": 5,
+            "type": "mechanical"
+        },
+        {
             "id": "escape",
             "name": "Escape lane",
             "mux": 0,
-            "channel": 10,
+            "channel": 14,
             "debounce_ms": 5,
             "type": "mechanical"
         }

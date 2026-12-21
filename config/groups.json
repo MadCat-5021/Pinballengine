@@ -1,6 +1,12 @@
 {
     "groups": [
         {
+            "id": "tires",
+            "type": "ALL",
+            "switches": ["tire_1", "tire_2", "tire_3", "tire_4"],
+            "completion_score": 1250
+        },
+        {
             "id": "gates",
             "type": "ALL",
             "switches": ["gate_1", "gate_2", "gate_3", "gate_4"],
