@@ -9,6 +9,11 @@
             "id": "right_ramp",
             "type": "SEQUENCE",
             "switches": ["right_ramp", "orbit_rear", "orbit_front"]
+        },
+        {
+            "id": "left_ramp",
+            "type": "SEQUENCE",
+            "switches": ["left_ramp", "escape"]
         }
     ]
 }

@@ -79,6 +79,14 @@
             "channel": 9,
             "debounce_ms": 5,
             "type": "mechanical"
+        },
+        {
+            "id": "escape",
+            "name": "Escape lane",
+            "mux": 0,
+            "channel": 10,
+            "debounce_ms": 5,
+            "type": "mechanical"
         }
     ]
 }
