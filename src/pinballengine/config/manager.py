@@ -8,7 +8,7 @@ class ConfigurationManager:
     def __init__(self, config_dir: str | Path = "config") -> None:
         """Initialize the configuration directory."""
         self.config_dir = Path(config_dir)
-    def load_settings(self) -> dict:
+    def load_settings(self, switch_ids: set[str] | None = None) -> dict:
         """Load and validate game modes and general application settings."""
         file_path = self.config_dir / "settings.json"
         with file_path.open("r", encoding="utf-8") as file:
@@ -21,6 +21,27 @@ class ConfigurationManager:
         modes = settings.get("modes")
         if not isinstance(modes, dict):
             raise ValueError("Invalid game modes configuration")
+        default_mode = settings.get("default_mode", "standard")
+        if default_mode not in modes:
+            raise ValueError(f"Invalid default game mode: {default_mode}")
+        controls = settings.get("controls", {})
+        if not isinstance(controls, dict):
+            raise ValueError("Invalid game controls configuration")
+        control_fields = (
+            "start_switch_id",
+            "enroll_switch_id",
+            "launch_switch_id",
+            "drain_switch_id",
+        )
+        control_switch_ids = [controls.get(field) for field in control_fields if field in controls]
+        if any(not isinstance(switch_id, str) or not switch_id for switch_id in control_switch_ids):
+            raise ValueError("Invalid game control switch identifier")
+        if len(set(control_switch_ids)) != len(control_switch_ids):
+            raise ValueError("Game control switch identifiers must be unique")
+        if switch_ids is not None:
+            unknown_controls = set(control_switch_ids) - switch_ids
+            if unknown_controls:
+                raise ValueError(f"Unknown game control switch: {min(unknown_controls)}")
         self._validate_standard_mode(modes.get("standard"))
         self._validate_timed_mode(modes.get("timed"))
         self._validate_one_ball_mode(modes.get("one_ball"))

@@ -79,8 +79,8 @@ class PinballApplication:
         if self._initialized:
             return
         print("Initializing Pinballengine...")
-        settings = self.config.load_settings()
         switch_config = self.config.load_switches()
+        settings = self.config.load_settings({switch["id"] for switch in switch_config})
         for switch in switch_config:
             self.switches.register(switch["id"])
         group_config = self.config.load_groups()

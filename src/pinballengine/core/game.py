@@ -11,6 +11,7 @@ from pinballengine.core.events import (
     GameStarted,
     PlayerEnrolled,
     PlayerTurnChanged,
+    SwitchClosed,
 )
 
 
@@ -35,6 +36,8 @@ class GameEngine:
         self.is_roster_locked = False
         self._player_index = 0
         self.score_engine.configure_players([])
+        self.control_switches = self.settings.get("controls", {})
+        dispatcher.subscribe(SwitchClosed, self.on_switch_closed)
 
     def enroll_player(self) -> int:
         """Add a player before the first ball is launched."""
@@ -59,7 +62,7 @@ class GameEngine:
         if self.is_game_started or self.is_game_over:
             raise ValueError("A game has already started")
         if not self.players:
-            raise ValueError("At least one player must enroll before starting")
+            self.enroll_player()
         if mode not in self.settings["modes"]:
             raise ValueError(f"Unknown game mode: {mode}")
         mode_settings = self.settings["modes"][mode]
@@ -99,6 +102,28 @@ class GameEngine:
             GameStarted(mode=mode, player_count=len(self.players), timestamp_ns=started_at_ns)
         )
         self._stage_ball()
+
+    def on_switch_closed(self, event: SwitchClosed) -> None:
+        """Route configured control switches to the game lifecycle."""
+        controls = self.control_switches
+        if event.switch_id == controls.get("enroll_switch_id"):
+            if (
+                not self.is_game_over
+                and not self.is_roster_locked
+                and len(self.players) < self.settings["max_players"]
+            ):
+                self.enroll_player()
+            return
+        if event.switch_id == controls.get("start_switch_id"):
+            if not self.is_game_started and not self.is_game_over:
+                self.start_game(self.settings.get("default_mode", "standard"))
+            return
+        if event.switch_id == controls.get("launch_switch_id"):
+            if self.is_game_started and self.is_ball_staged:
+                self.launch_ball(now_ns=event.timestamp_ns)
+            return
+        if event.switch_id == controls.get("drain_switch_id") and self.is_ball_in_play:
+            self.drain_ball(now_ns=event.timestamp_ns)
 
     def launch_ball(self, *, now_ns: int | None = None) -> None:
         """Launch the staged ball and permanently lock player enrollment."""

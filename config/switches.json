@@ -184,6 +184,46 @@
             "debounce_ms": 5,
             "type": "mechanical",
             "activation_score": 10
+        },
+        {
+            "id": "enroll",
+            "name": "Enroll",
+            "mux": 1,
+            "channel": 6,
+            "debounce_ms": 5,
+            "type": "mechanical"
+        },
+        {
+            "id": "start",
+            "name": "Start",
+            "mux": 1,
+            "channel": 7,
+            "debounce_ms": 5,
+            "type": "mechanical"
+        },
+        {
+            "id": "trough",
+            "name": "Trough",
+            "mux": 1,
+            "channel": 8,
+            "debounce_ms": 20,
+            "type": "mechanical"
+        },
+        {
+            "id": "plunger",
+            "name": "Plunger",
+            "mux": 1,
+            "channel": 9,
+            "debounce_ms": 20,
+            "type": "mechanical"
+        },
+        {
+            "id": "drain",
+            "name": "Drain",
+            "mux": 1,
+            "channel": 10,
+            "debounce_ms": 20,
+            "type": "mechanical"
         }
     ]
 }

@@ -3,7 +3,7 @@
 import pytest
 
 from pinballengine.core.dispatcher import EventDispatcher
-from pinballengine.core.events import BallStaged, GameEnded, GameStarted, PlayerEnrolled
+from pinballengine.core.events import BallStaged, GameEnded, GameStarted, PlayerEnrolled, SwitchClosed
 from pinballengine.core.game import GameEngine
 
 
@@ -33,6 +33,13 @@ class FakeScoreEngine:
 def game_settings() -> dict:
     return {
         "max_players": 4,
+        "default_mode": "standard",
+        "controls": {
+            "start_switch_id": "start",
+            "enroll_switch_id": "enroll",
+            "launch_switch_id": "plunger",
+            "drain_switch_id": "drain",
+        },
         "modes": {
             "standard": {"balls_per_player_options": [3, 5], "default_balls_per_player": 3},
             "timed": {"duration_seconds": 10, "unlimited_balls": True},
@@ -131,3 +138,37 @@ def test_one_ball_mode_ends_after_every_player_uses_one_ball() -> None:
 
     assert game.is_game_over is True
     assert ended[0].reason == "BALLS_COMPLETE"
+
+
+def test_switch_controls_enroll_start_launch_and_drain() -> None:
+    dispatcher = EventDispatcher()
+    game = GameEngine(dispatcher, FakeScoreEngine(), game_settings())
+
+    dispatcher.publish(SwitchClosed(switch_id="enroll"))
+    dispatcher.publish(SwitchClosed(switch_id="start"))
+    dispatcher.publish(SwitchClosed(switch_id="enroll"))
+    dispatcher.process()
+
+    assert game.players == [1, 2]
+    assert game.is_ball_staged is True
+    assert game.is_roster_locked is False
+
+    dispatcher.publish(SwitchClosed(switch_id="plunger"))
+    dispatcher.publish(SwitchClosed(switch_id="drain"))
+    dispatcher.process()
+
+    assert game.is_roster_locked is True
+    assert game.current_player_number == 2
+    assert game.is_ball_staged is True
+
+
+def test_start_switch_automatically_enrolls_player_one() -> None:
+    dispatcher = EventDispatcher()
+    game = GameEngine(dispatcher, FakeScoreEngine(), game_settings())
+
+    dispatcher.publish(SwitchClosed(switch_id="start"))
+    dispatcher.process()
+
+    assert game.players == [1]
+    assert game.is_game_started is True
+    assert game.is_ball_staged is True

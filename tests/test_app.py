@@ -6,9 +6,10 @@ from pinballengine.core.events import GroupCompleted, SwitchClosed
 from pinballengine.app import PinballApplication
 from pinballengine.hardware.inputs import KeyboardSwitchInput, TerminalKeyboardSwitchInput
 
-def _write_settings(config_dir) -> None:
+def _write_settings(config_dir, *, controls: bool = False) -> None:
     settings = {
         "max_players": 4,
+        "default_mode": "standard",
         "modes": {
             "standard": {"balls_per_player_options": [3, 5], "default_balls_per_player": 3},
             "timed": {"duration_seconds": 300, "unlimited_balls": True},
@@ -16,6 +17,13 @@ def _write_settings(config_dir) -> None:
         },
         "audio": {"master_volume": 80, "music_volume": 70, "effects_volume": 80},
     }
+    if controls:
+        settings["controls"] = {
+            "start_switch_id": "start",
+            "enroll_switch_id": "enroll",
+            "launch_switch_id": "plunger",
+            "drain_switch_id": "drain",
+        }
     (config_dir / "settings.json").write_text(json.dumps(settings), encoding="utf-8")
 
 def test_initial_state() -> None:
@@ -265,3 +273,43 @@ def test_application_awards_repeated_right_ramp_streak(tmp_path, capsys) -> None
     assert "Group streak: right_ramp x2" in output
     assert "Group streak: right_ramp x3" in output
     assert application.score_engine.total_score == 3750
+
+def test_keyboard_controls_enroll_start_launch_and_advance_player(tmp_path, monkeypatch) -> None:
+    """Verify keyboard buttons drive the multiplayer game lifecycle."""
+    import pinballengine.app as app_module
+
+    switches = [
+        {"id": switch_id, "name": switch_id, "mux": 1, "channel": channel, "debounce_ms": 5, "type": "mechanical"}
+        for channel, switch_id in enumerate(("enroll", "start", "plunger", "drain"), start=6)
+    ]
+    (tmp_path / "switches.json").write_text(json.dumps({"switches": switches}), encoding="utf-8")
+    (tmp_path / "groups.json").write_text(json.dumps({"groups": []}), encoding="utf-8")
+    (tmp_path / "keyboard.json").write_text(
+        json.dumps({"keys": {"n": "enroll", "m": "start", "x": "plunger", "c": "drain"}}),
+        encoding="utf-8",
+    )
+    _write_settings(tmp_path, controls=True)
+    monkeypatch.setattr(app_module.KeyboardSwitchInput, "start", lambda self: None)
+    application = PinballApplication(str(tmp_path), input_mode="keyboard")
+    application.initialize()
+
+    def press_key(key: str) -> None:
+        application.input_source.handle_key(key, True)
+        application.input_source.handle_key(key, False)
+        application.process_events()
+
+    press_key("n")
+    press_key("m")
+    press_key("n")
+
+    assert application.game_engine.players == [1, 2]
+    assert application.game_engine.is_game_started is True
+    assert application.game_engine.is_roster_locked is False
+
+    press_key("x")
+    press_key("c")
+
+    assert application.game_engine.is_roster_locked is True
+    assert application.game_engine.current_player_number == 2
+    assert application.game_engine.is_ball_staged is True
+    application.shutdown()
