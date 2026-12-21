@@ -18,6 +18,53 @@ class ConfigurationManager:
         switches = data["switches"]
         self._validate_switches(switches)
         return switches
+    def load_keyboard_mapping(self) -> dict[str, str]:
+        """Load key-to-switch mappings and verify their switch identifiers."""
+        file_path = self.config_dir / "keyboard.json"
+        with file_path.open("r", encoding="utf-8") as file:
+            data = json.load(file)
+        if not isinstance(data, dict) or not isinstance(data.get("keys"), dict):
+            raise ValueError("Invalid keyboard configuration format")
+        switch_ids = {switch["id"] for switch in self.load_switches()}
+        mappings = data["keys"]
+        seen_keys = set()
+        for key, switch_id in mappings.items():
+            if not isinstance(key, str) or not key.strip():
+                raise ValueError(f"Invalid keyboard key: {key}")
+            normalized_key = key.strip().lower()
+            if normalized_key in seen_keys:
+                raise ValueError(f"Duplicate keyboard key: {key}")
+            if not isinstance(switch_id, str) or switch_id not in switch_ids:
+                raise ValueError(f"Unknown switch in keyboard mapping: {switch_id}")
+            seen_keys.add(normalized_key)
+        return mappings
+    def load_hardware(self) -> dict:
+        """Load and validate Raspberry Pi multiplexer GPIO configuration."""
+        file_path = self.config_dir / "hardware.json"
+        with file_path.open("r", encoding="utf-8") as file:
+            data = json.load(file)
+        if not isinstance(data, dict):
+            raise ValueError("Invalid hardware configuration format")
+        select_pins = data.get("select_pins")
+        mux_pins = data.get("mux_pins")
+        if not self._valid_pin_list(select_pins) or not self._valid_pin_list(mux_pins):
+            raise ValueError("Hardware configuration requires four distinct GPIO pins per pin list")
+        if set(select_pins) & set(mux_pins):
+            raise ValueError("Select pins and mux signal pins must be distinct")
+        if "active_low" in data and type(data["active_low"]) is not bool:
+            raise ValueError("Invalid active_low value")
+        settle_time_us = data.get("settle_time_us", 10)
+        if type(settle_time_us) is not int or settle_time_us < 0:
+            raise ValueError(f"Invalid mux settle time: {settle_time_us}")
+        return data
+    @staticmethod
+    def _valid_pin_list(pins: object) -> bool:
+        return (
+            isinstance(pins, list)
+            and len(pins) == 4
+            and all(type(pin) is int and 0 <= pin <= 27 for pin in pins)
+            and len(set(pins)) == 4
+        )
     def _validate_switches(self, switches: list[dict]) -> None:
         """Validate switch identifiers and multiplexer assignments."""
         switch_ids = set()

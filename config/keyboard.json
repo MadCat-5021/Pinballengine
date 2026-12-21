@@ -1,0 +1,15 @@
+{
+    "keys": {
+        "a": "left_sling",
+        "s": "right_sling",
+        "d": "left_ramp",
+        "f": "right_ramp",
+        "j": "orbit_front",
+        "k": "orbit_rear",
+        "1": "gate_1",
+        "2": "gate_2",
+        "3": "gate_3",
+        "4": "gate_4",
+        "e": "escape"
+    }
+}

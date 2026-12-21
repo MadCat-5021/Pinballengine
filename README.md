@@ -83,6 +83,43 @@ Switch events will be processed by the software's event system.
 A single switch may participate in multiple shots, sequences,
 or game rules.
 
+#### Switch input modes
+
+Run the keyboard simulator on a development computer with:
+
+    pip install -e ".[keyboard]"
+    pinballengine --input keyboard
+
+`config/keyboard.json` maps key names to switch IDs. A key press closes the
+switch and releasing it opens the switch. On Linux, `pynput` requires an
+available desktop keyboard session.
+
+On the Raspberry Pi, install the GPIO adapter and select the physical input:
+
+    pip install -e ".[raspberry]"
+    pinballengine --input raspberry
+
+Hardware mode reads `config/hardware.json`. Configure four BCM GPIO numbers in
+`select_pins` for the shared S0-S3 address lines and four BCM GPIO numbers in
+`mux_pins` for the signal output of muxes 0-3. For example, the file shape is:
+
+    {
+      "select_pins": [/* S0, S1, S2, S3 BCM pins */],
+      "mux_pins": [/* mux 0, 1, 2, 3 signal BCM pins */],
+      "active_low": true,
+      "settle_time_us": 10
+    }
+
+Replace the comments with the actual pin numbers; comments are shown here only
+to explain the order and are not valid JSON. `active_low` defaults to `true`,
+which enables pull-ups and treats a low signal as a closed switch. Each entry
+in `config/switches.json` selects one of four muxes (`mux`: 0-3) and one of its
+16 channels (`channel`: 0-15). Debounce uses that switch's `debounce_ms` value.
+
+The default app API remains in simulator mode for tests and library use. The
+command-line entry point defaults to keyboard mode; use `--input simulator`
+for a one-shot, hardware-free run.
+
 ### 2.4 Coils
 
 The machine contains 12 electromagnetic coils controlled

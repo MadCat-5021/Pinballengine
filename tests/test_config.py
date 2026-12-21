@@ -13,6 +13,34 @@ def test_load_switches(tmp_path) -> None:
     assert len(switches) == 1
     assert switches[0]["id"] == "test_switch"
 
+def test_load_keyboard_mapping(tmp_path) -> None:
+    """Verify that keyboard keys can map to configured switches."""
+    switch = {"id": "test_switch", "name": "Test Switch", "mux": 0, "channel": 0, "debounce_ms": 5, "type": "mechanical"}
+    (tmp_path / "switches.json").write_text(json.dumps({"switches": [switch]}), encoding="utf-8")
+    (tmp_path / "keyboard.json").write_text(json.dumps({"keys": {"a": "test_switch"}}), encoding="utf-8")
+
+    assert ConfigurationManager(tmp_path).load_keyboard_mapping() == {"a": "test_switch"}
+
+def test_load_hardware_configuration(tmp_path) -> None:
+    """Verify the four shared address and four mux signal pins are validated."""
+    hardware = {
+        "select_pins": [5, 6, 13, 19],
+        "mux_pins": [12, 16, 20, 21],
+        "active_low": True,
+        "settle_time_us": 10,
+    }
+    (tmp_path / "hardware.json").write_text(json.dumps(hardware), encoding="utf-8")
+
+    assert ConfigurationManager(tmp_path).load_hardware() == hardware
+
+def test_hardware_configuration_rejects_non_gpio_pin(tmp_path) -> None:
+    """Verify that hardware pin numbers use the Raspberry Pi BCM GPIO range."""
+    hardware = {"select_pins": [5, 6, 13, 40], "mux_pins": [12, 16, 20, 21]}
+    (tmp_path / "hardware.json").write_text(json.dumps(hardware), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="four distinct GPIO pins"):
+        ConfigurationManager(tmp_path).load_hardware()
+
 def test_duplicate_switch_id(tmp_path) -> None:
     """Verify that duplicate switch identifiers are rejected."""
     switch = {"id": "test_switch", "name": "Test Switch", "mux": 0, "channel": 0, "debounce_ms": 5, "type": "mechanical"}
