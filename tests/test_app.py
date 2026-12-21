@@ -54,7 +54,7 @@ def test_application_reports_completed_group(capsys, tmp_path) -> None:
     }
     (tmp_path / "switches.json").write_text(json.dumps({"switches": [switch]}), encoding="utf-8")
     (tmp_path / "groups.json").write_text(
-        json.dumps({"groups": [{"id": "left_sling_shot", "type": "ALL", "switches": ["left_sling"]}]}),
+        json.dumps({"groups": [{"id": "left_sling_shot", "type": "ALL", "switches": ["left_sling"], "completion_score": 300}]}),
         encoding="utf-8",
     )
     application = PinballApplication(str(tmp_path))
@@ -63,7 +63,10 @@ def test_application_reports_completed_group(capsys, tmp_path) -> None:
     application.dispatcher.publish(SwitchClosed(switch_id="left_sling"))
     application.process_events()
 
-    assert "Group completed: left_sling_shot" in capsys.readouterr().out
+    output = capsys.readouterr().out
+    assert "Group completed: left_sling_shot" in output
+    assert "Score: 300 (+300 from left_sling_shot)" in output
+    assert application.score_engine.total_score == 300
 
 def test_application_reports_sequence_failure(capsys, tmp_path) -> None:
     """Verify interrupted switch sequences show a readable reason."""
@@ -73,7 +76,7 @@ def test_application_reports_sequence_failure(capsys, tmp_path) -> None:
         {"id": switch_id, "name": switch_id, "mux": 0, "channel": channel, "debounce_ms": 5, "type": "mechanical"}
         for channel, switch_id in enumerate(("ramp_entry", "ramp_exit", "escape"))
     ]
-    groups = [{"id": "left_ramp", "type": "SEQUENCE", "switches": ["ramp_entry", "ramp_exit"]}]
+    groups = [{"id": "left_ramp", "type": "SEQUENCE", "switches": ["ramp_entry", "ramp_exit"], "completion_score": 500}]
     (tmp_path / "switches.json").write_text(json.dumps({"switches": switches}), encoding="utf-8")
     (tmp_path / "groups.json").write_text(json.dumps({"groups": groups}), encoding="utf-8")
     application = PinballApplication(str(tmp_path))

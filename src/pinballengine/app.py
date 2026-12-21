@@ -5,8 +5,9 @@ import time
 
 from pinballengine.config.manager import ConfigurationManager
 from pinballengine.core.dispatcher import EventDispatcher
-from pinballengine.core.events import GroupCompleted, SequenceFailed
+from pinballengine.core.events import GroupCompleted, ScoreChanged, SequenceFailed
 from pinballengine.core.groups import GroupEngine
+from pinballengine.core.scoring import ScoreEngine
 from pinballengine.hardware.inputs import (
     KeyboardSwitchInput,
     MultiplexerSwitchInput,
@@ -37,11 +38,13 @@ class PinballApplication:
         self.dispatcher = EventDispatcher()
         self.dispatcher.subscribe(GroupCompleted, self._on_group_completed)
         self.dispatcher.subscribe(SequenceFailed, self._on_sequence_failed)
+        self.dispatcher.subscribe(ScoreChanged, self._on_score_changed)
         self.switches = SwitchSimulator(self.dispatcher)
         self.config = ConfigurationManager(config_dir)
         self.input_source: SwitchInputSource | None = None
         self.input_sources: list[SwitchInputSource] = []
         self.group_engine = None
+        self.score_engine = None
         self._initialized = False
     def initialize(self) -> None:
         """Load configuration and initialize application components."""
@@ -53,6 +56,7 @@ class PinballApplication:
             self.switches.register(switch["id"])
         group_config = self.config.load_groups()
         self.group_engine = GroupEngine(self.dispatcher, group_config)
+        self.score_engine = ScoreEngine(self.dispatcher, group_config)
         if self.input_mode == "raspberry":
             hardware = self.config.load_hardware()
             reader = RaspberryPiMuxReader(
@@ -86,6 +90,13 @@ class PinballApplication:
     @staticmethod
     def _on_sequence_failed(event: SequenceFailed) -> None:
         print(f"Sequence failed: {event.group_id} ({event.reason})", flush=True)
+
+    @staticmethod
+    def _on_score_changed(event: ScoreChanged) -> None:
+        print(
+            f"Score: {event.total_score} (+{event.points_awarded} from {event.group_id})",
+            flush=True,
+        )
 
     def _add_input_source(self, source: SwitchInputSource) -> None:
         source.start()

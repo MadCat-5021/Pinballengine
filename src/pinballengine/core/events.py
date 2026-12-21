@@ -24,6 +24,13 @@ class GroupCompleted(Event):
     group_id: str
 
 @dataclass(frozen=True)
+class ScoreChanged(Event):
+    """Represent points awarded for a completed group."""
+    group_id: str
+    points_awarded: int
+    total_score: int
+
+@dataclass(frozen=True)
 class SequenceFailed(Event):
     """Represent failure of a SEQUENCE group."""
     group_id: str

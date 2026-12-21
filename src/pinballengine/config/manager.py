@@ -111,18 +111,21 @@ class ConfigurationManager:
         for group in groups:
             if not isinstance(group, dict):
                 raise ValueError("Invalid group entry")
-            required = ("id", "type", "switches")
+            required = ("id", "type", "switches", "completion_score")
             if any(key not in group for key in required):
                 raise ValueError("Missing required group configuration field")
             group_id = group["id"]
             group_type = group["type"]
             group_switches = group["switches"]
+            completion_score = group["completion_score"]
             if not isinstance(group_id, str) or not group_id:
                 raise ValueError("Invalid group identifier")
             if group_id in group_ids:
                 raise ValueError(f"Duplicate group identifier: {group_id}")
             if group_type not in ("ALL", "SEQUENCE"):
                 raise ValueError(f"Invalid group type: {group_type}")
+            if type(completion_score) is not int or completion_score < 0:
+                raise ValueError(f"Invalid completion score for group {group_id}: {completion_score}")
             if not isinstance(group_switches, list) or not group_switches:
                 raise ValueError(f"Group must contain at least one switch: {group_id}")
             seen_switches = set()

@@ -90,7 +90,7 @@ def test_application_switch_registration(tmp_path) -> None:
 def test_load_groups(tmp_path) -> None:
     """Verify that valid ALL and SEQUENCE groups can be loaded."""
     switches = {"switches": [{"id": "switch_1", "name": "Switch 1", "mux": 0, "channel": 0, "debounce_ms": 5, "type": "mechanical"}, {"id": "switch_2", "name": "Switch 2", "mux": 0, "channel": 1, "debounce_ms": 5, "type": "mechanical"}]}
-    groups = {"groups": [{"id": "gates", "type": "ALL", "switches": ["switch_1", "switch_2"]}, {"id": "right_ramp", "type": "SEQUENCE", "switches": ["switch_1", "switch_2"]}]}
+    groups = {"groups": [{"id": "gates", "type": "ALL", "switches": ["switch_1", "switch_2"], "completion_score": 100}, {"id": "right_ramp", "type": "SEQUENCE", "switches": ["switch_1", "switch_2"], "completion_score": 250}]}
     (tmp_path / "switches.json").write_text(json.dumps(switches), encoding="utf-8")
     (tmp_path / "groups.json").write_text(json.dumps(groups), encoding="utf-8")
     manager = ConfigurationManager(tmp_path)
@@ -99,16 +99,36 @@ def test_load_groups(tmp_path) -> None:
 def test_duplicate_group_id(tmp_path) -> None:
     """Verify that duplicate group identifiers are rejected."""
     switches = {"switches": [{"id": "switch_1", "name": "Switch 1", "mux": 0, "channel": 0, "debounce_ms": 5, "type": "mechanical"}]}
-    groups = {"groups": [{"id": "group_1", "type": "ALL", "switches": ["switch_1"]}, {"id": "group_1", "type": "SEQUENCE", "switches": ["switch_1"]}]}
+    groups = {"groups": [{"id": "group_1", "type": "ALL", "switches": ["switch_1"], "completion_score": 100}, {"id": "group_1", "type": "SEQUENCE", "switches": ["switch_1"], "completion_score": 100}]}
     (tmp_path / "switches.json").write_text(json.dumps(switches), encoding="utf-8")
     (tmp_path / "groups.json").write_text(json.dumps(groups), encoding="utf-8")
     with pytest.raises(ValueError, match="Duplicate group identifier"):
         ConfigurationManager(tmp_path).load_groups()
 
+def test_group_requires_completion_score(tmp_path) -> None:
+    """Verify that every group defines its completion score."""
+    switches = {"switches": [{"id": "switch_1", "name": "Switch 1", "mux": 0, "channel": 0, "debounce_ms": 5, "type": "mechanical"}]}
+    groups = {"groups": [{"id": "group_1", "type": "ALL", "switches": ["switch_1"]}]}
+    (tmp_path / "switches.json").write_text(json.dumps(switches), encoding="utf-8")
+    (tmp_path / "groups.json").write_text(json.dumps(groups), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="Missing required group configuration field"):
+        ConfigurationManager(tmp_path).load_groups()
+
+def test_group_rejects_invalid_completion_score(tmp_path) -> None:
+    """Verify completion scores must be non-negative integers."""
+    switches = {"switches": [{"id": "switch_1", "name": "Switch 1", "mux": 0, "channel": 0, "debounce_ms": 5, "type": "mechanical"}]}
+    groups = {"groups": [{"id": "group_1", "type": "ALL", "switches": ["switch_1"], "completion_score": True}]}
+    (tmp_path / "switches.json").write_text(json.dumps(switches), encoding="utf-8")
+    (tmp_path / "groups.json").write_text(json.dumps(groups), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="Invalid completion score"):
+        ConfigurationManager(tmp_path).load_groups()
+
 def test_invalid_group_type(tmp_path) -> None:
     """Verify that unsupported group types are rejected."""
     switches = {"switches": [{"id": "switch_1", "name": "Switch 1", "mux": 0, "channel": 0, "debounce_ms": 5, "type": "mechanical"}]}
-    groups = {"groups": [{"id": "group_1", "type": "RANDOM", "switches": ["switch_1"]}]}
+    groups = {"groups": [{"id": "group_1", "type": "RANDOM", "switches": ["switch_1"], "completion_score": 100}]}
     (tmp_path / "switches.json").write_text(json.dumps(switches), encoding="utf-8")
     (tmp_path / "groups.json").write_text(json.dumps(groups), encoding="utf-8")
     with pytest.raises(ValueError, match="Invalid group type"):
@@ -117,7 +137,7 @@ def test_invalid_group_type(tmp_path) -> None:
 def test_group_requires_switch(tmp_path) -> None:
     """Verify that a group cannot be empty."""
     switches = {"switches": [{"id": "switch_1", "name": "Switch 1", "mux": 0, "channel": 0, "debounce_ms": 5, "type": "mechanical"}]}
-    groups = {"groups": [{"id": "group_1", "type": "ALL", "switches": []}]}
+    groups = {"groups": [{"id": "group_1", "type": "ALL", "switches": [], "completion_score": 100}]}
     (tmp_path / "switches.json").write_text(json.dumps(switches), encoding="utf-8")
     (tmp_path / "groups.json").write_text(json.dumps(groups), encoding="utf-8")
     with pytest.raises(ValueError, match="at least one switch"):
@@ -126,7 +146,7 @@ def test_group_requires_switch(tmp_path) -> None:
 def test_unknown_group_switch(tmp_path) -> None:
     """Verify that every group switch exists in the switch configuration."""
     switches = {"switches": [{"id": "switch_1", "name": "Switch 1", "mux": 0, "channel": 0, "debounce_ms": 5, "type": "mechanical"}]}
-    groups = {"groups": [{"id": "group_1", "type": "ALL", "switches": ["missing_switch"]}]}
+    groups = {"groups": [{"id": "group_1", "type": "ALL", "switches": ["missing_switch"], "completion_score": 100}]}
     (tmp_path / "switches.json").write_text(json.dumps(switches), encoding="utf-8")
     (tmp_path / "groups.json").write_text(json.dumps(groups), encoding="utf-8")
     with pytest.raises(ValueError, match="Unknown switch"):
@@ -135,7 +155,7 @@ def test_unknown_group_switch(tmp_path) -> None:
 def test_duplicate_group_switch(tmp_path) -> None:
     """Verify that a switch cannot occur twice in one group."""
     switches = {"switches": [{"id": "switch_1", "name": "Switch 1", "mux": 0, "channel": 0, "debounce_ms": 5, "type": "mechanical"}]}
-    groups = {"groups": [{"id": "group_1", "type": "SEQUENCE", "switches": ["switch_1", "switch_1"]}]}
+    groups = {"groups": [{"id": "group_1", "type": "SEQUENCE", "switches": ["switch_1", "switch_1"], "completion_score": 100}]}
     (tmp_path / "switches.json").write_text(json.dumps(switches), encoding="utf-8")
     (tmp_path / "groups.json").write_text(json.dumps(groups), encoding="utf-8")
     with pytest.raises(ValueError, match="Duplicate switch"):

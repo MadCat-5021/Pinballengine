@@ -3,17 +3,20 @@
         {
             "id": "gates",
             "type": "ALL",
-            "switches": ["gate_1", "gate_2", "gate_3", "gate_4"]
+            "switches": ["gate_1", "gate_2", "gate_3", "gate_4"],
+            "completion_score": 1250
         },
         {
             "id": "right_ramp",
             "type": "SEQUENCE",
-            "switches": ["right_ramp", "orbit_rear", "orbit_front"]
+            "switches": ["right_ramp", "orbit_rear", "orbit_front"],
+            "completion_score": 1000
         },
         {
             "id": "left_ramp",
             "type": "SEQUENCE",
-            "switches": ["left_ramp", "escape"]
+            "switches": ["left_ramp", "escape"],
+            "completion_score": 1100
         }
     ]
 }
