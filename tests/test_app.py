@@ -65,7 +65,7 @@ def test_application_reports_completed_group(capsys, tmp_path) -> None:
 
     output = capsys.readouterr().out
     assert "Group completed: left_sling_shot" in output
-    assert "Score: 300 (+300 from left_sling_shot)" in output
+    assert "Score: 300 (+300 from group left_sling_shot)" in output
     assert application.score_engine.total_score == 300
 
 def test_application_reports_sequence_failure(capsys, tmp_path) -> None:
@@ -87,6 +87,28 @@ def test_application_reports_sequence_failure(capsys, tmp_path) -> None:
     application.process_events()
 
     assert "Sequence failed: left_ramp (WRONG_SWITCH)" in capsys.readouterr().out
+
+def test_application_scores_switch_activation(capsys, tmp_path) -> None:
+    """Verify switch points and group points share the app score total."""
+    switch = {
+        "id": "left_sling",
+        "name": "Left Sling",
+        "mux": 0,
+        "channel": 0,
+        "debounce_ms": 5,
+        "type": "mechanical",
+        "activation_score": 10,
+    }
+    (tmp_path / "switches.json").write_text(json.dumps({"switches": [switch]}), encoding="utf-8")
+    (tmp_path / "groups.json").write_text(json.dumps({"groups": []}), encoding="utf-8")
+    application = PinballApplication(str(tmp_path))
+    application.initialize()
+
+    application.dispatcher.publish(SwitchClosed(switch_id="left_sling"))
+    application.process_events()
+
+    assert application.score_engine.total_score == 10
+    assert "Score: 10 (+10 from switch left_sling)" in capsys.readouterr().out
 
 def test_keyboard_mode_routes_key_events_through_application(tmp_path, monkeypatch) -> None:
     """Verify that keyboard input reaches the app's normal switch events."""

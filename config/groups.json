@@ -13,6 +13,12 @@
             "completion_score": 1250
         },
         {
+            "id": "drops",
+            "type": "ALL",
+            "switches": ["drop_1", "drop_2", "drop_3", "drop_4"],
+            "completion_score": 750
+        },
+        {
             "id": "right_ramp",
             "type": "SEQUENCE",
             "switches": ["right_ramp", "orbit_rear", "orbit_front"],

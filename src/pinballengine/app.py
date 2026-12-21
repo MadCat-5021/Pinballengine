@@ -56,7 +56,7 @@ class PinballApplication:
             self.switches.register(switch["id"])
         group_config = self.config.load_groups()
         self.group_engine = GroupEngine(self.dispatcher, group_config)
-        self.score_engine = ScoreEngine(self.dispatcher, group_config)
+        self.score_engine = ScoreEngine(self.dispatcher, group_config, switch_config)
         if self.input_mode == "raspberry":
             hardware = self.config.load_hardware()
             reader = RaspberryPiMuxReader(
@@ -94,7 +94,8 @@ class PinballApplication:
     @staticmethod
     def _on_score_changed(event: ScoreChanged) -> None:
         print(
-            f"Score: {event.total_score} (+{event.points_awarded} from {event.group_id})",
+            f"Score: {event.total_score} (+{event.points_awarded} from "
+            f"{event.source_type} {event.source_id})",
             flush=True,
         )
 

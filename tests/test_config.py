@@ -13,6 +13,26 @@ def test_load_switches(tmp_path) -> None:
     assert len(switches) == 1
     assert switches[0]["id"] == "test_switch"
 
+def test_switch_activation_score_is_optional_and_validated(tmp_path) -> None:
+    """Verify missing scores default to zero and explicit scores are accepted."""
+    switches = {
+        "switches": [
+            {"id": "unscored", "name": "Unscored", "mux": 0, "channel": 0, "debounce_ms": 5, "type": "mechanical"},
+            {"id": "scored", "name": "Scored", "mux": 0, "channel": 1, "debounce_ms": 5, "type": "mechanical", "activation_score": 10},
+        ]
+    }
+    (tmp_path / "switches.json").write_text(json.dumps(switches), encoding="utf-8")
+
+    assert ConfigurationManager(tmp_path).load_switches() == switches["switches"]
+
+def test_switch_rejects_invalid_activation_score(tmp_path) -> None:
+    """Verify switch scores must be non-negative integers."""
+    switch = {"id": "test_switch", "name": "Test Switch", "mux": 0, "channel": 0, "debounce_ms": 5, "type": "mechanical", "activation_score": -10}
+    (tmp_path / "switches.json").write_text(json.dumps({"switches": [switch]}), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="Invalid activation score"):
+        ConfigurationManager(tmp_path).load_switches()
+
 def test_load_keyboard_mapping(tmp_path) -> None:
     """Verify that keyboard keys can map to configured switches."""
     switch = {"id": "test_switch", "name": "Test Switch", "mux": 0, "channel": 0, "debounce_ms": 5, "type": "mechanical"}

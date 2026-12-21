@@ -79,6 +79,7 @@ class ConfigurationManager:
             mux = switch["mux"]
             channel = switch["channel"]
             debounce = switch["debounce_ms"]
+            activation_score = switch.get("activation_score", 0)
             if not isinstance(switch_id, str) or not switch_id:
                 raise ValueError("Invalid switch identifier")
             if switch_id in switch_ids:
@@ -91,6 +92,8 @@ class ConfigurationManager:
                 raise ValueError(f"Duplicate multiplexer assignment: {mux}/{channel}")
             if type(debounce) is not int or debounce < 0:
                 raise ValueError(f"Invalid debounce value: {debounce}")
+            if type(activation_score) is not int or activation_score < 0:
+                raise ValueError(f"Invalid activation score for switch {switch_id}: {activation_score}")
             switch_ids.add(switch_id)
             mux_channels.add((mux, channel))
     def load_groups(self) -> list[dict]:

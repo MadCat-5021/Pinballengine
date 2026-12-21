@@ -6,7 +6,8 @@
             "mux": 0,
             "channel": 0,
             "debounce_ms": 20,
-            "type": "mechanical"
+            "type": "mechanical",
+            "activation_score": 10
         },
         {
             "id": "right_sling",
@@ -14,7 +15,8 @@
             "mux": 0,
             "channel": 1,
             "debounce_ms": 5,
-            "type": "mechanical"
+            "type": "mechanical",
+            "activation_score": 10
         },
         {
             "id": "left_ramp",
@@ -54,7 +56,8 @@
             "mux": 0,
             "channel": 6,
             "debounce_ms": 5,
-            "type": "mechanical"
+            "type": "mechanical",
+            "activation_score": 50
         },
         {
             "id": "gate_2",
@@ -62,7 +65,8 @@
             "mux": 0,
             "channel": 7,
             "debounce_ms": 5,
-            "type": "mechanical"
+            "type": "mechanical",
+            "activation_score": 50
         },
         {
             "id": "gate_3",
@@ -70,7 +74,8 @@
             "mux": 0,
             "channel": 8,
             "debounce_ms": 5,
-            "type": "mechanical"
+            "type": "mechanical",
+            "activation_score": 50
         },
         {
             "id": "gate_4",
@@ -78,7 +83,8 @@
             "mux": 0,
             "channel": 9,
             "debounce_ms": 5,
-            "type": "mechanical"
+            "type": "mechanical",
+            "activation_score": 50
         },
         {
             "id": "tire_1",
@@ -86,7 +92,8 @@
             "mux": 0,
             "channel": 10,
             "debounce_ms": 5,
-            "type": "mechanical"
+            "type": "mechanical",
+            "activation_score": 30
         },
         {
             "id": "tire_2",
@@ -94,7 +101,8 @@
             "mux": 0,
             "channel": 11,
             "debounce_ms": 5,
-            "type": "mechanical"
+            "type": "mechanical",
+            "activation_score": 30
         },
         {
             "id": "tire_3",
@@ -102,7 +110,8 @@
             "mux": 0,
             "channel": 12,
             "debounce_ms": 5,
-            "type": "mechanical"
+            "type": "mechanical",
+            "activation_score": 30
         },
         {
             "id": "tire_4",
@@ -110,7 +119,44 @@
             "mux": 0,
             "channel": 13,
             "debounce_ms": 5,
-            "type": "mechanical"
+            "type": "mechanical",
+            "activation_score": 30
+        },
+        {
+            "id": "drop_1",
+            "name": "Drop 1",
+            "mux": 0,
+            "channel": 15,
+            "debounce_ms": 5,
+            "type": "mechanical",
+            "activation_score": 40
+        },
+        {
+            "id": "drop_2",
+            "name": "Drop 2",
+            "mux": 1,
+            "channel": 0,
+            "debounce_ms": 5,
+            "type": "mechanical",
+            "activation_score": 40
+        },
+        {
+            "id": "drop_3",
+            "name": "Drop 3",
+            "mux": 1,
+            "channel": 1,
+            "debounce_ms": 5,
+            "type": "mechanical",
+            "activation_score": 40
+        },
+        {
+            "id": "drop_4",
+            "name": "Drop 4",
+            "mux": 1,
+            "channel": 2,
+            "debounce_ms": 5,
+            "type": "mechanical",
+            "activation_score": 40
         },
         {
             "id": "escape",
@@ -118,7 +164,8 @@
             "mux": 0,
             "channel": 14,
             "debounce_ms": 5,
-            "type": "mechanical"
+            "type": "mechanical",
+            "activation_score": 100
         }
     ]
 }

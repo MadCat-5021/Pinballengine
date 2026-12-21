@@ -25,8 +25,9 @@ class GroupCompleted(Event):
 
 @dataclass(frozen=True)
 class ScoreChanged(Event):
-    """Represent points awarded for a completed group."""
-    group_id: str
+    """Represent points awarded by a scoring source."""
+    source_type: str
+    source_id: str
     points_awarded: int
     total_score: int
 
