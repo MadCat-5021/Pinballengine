@@ -6,6 +6,7 @@ import time
 from pinballengine.config.manager import ConfigurationManager
 from pinballengine.core.dispatcher import EventDispatcher
 from pinballengine.core.events import (
+    AppModeChanged,
     BallDrained,
     BallLaunched,
     BallStaged,
@@ -22,6 +23,8 @@ from pinballengine.core.events import (
 from pinballengine.core.combos import ComboEngine
 from pinballengine.core.game import GameEngine
 from pinballengine.core.groups import GroupEngine
+from pinballengine.core.modes import AppModeController
+from pinballengine.core.modes import AppMode
 from pinballengine.core.scoring import ScoreEngine
 from pinballengine.core.streaks import GroupStreakEngine
 from pinballengine.hardware.inputs import (
@@ -53,6 +56,7 @@ class PinballApplication:
         self.keyboard_input = keyboard_input
         self.dispatcher = EventDispatcher()
         self.dispatcher.subscribe(GroupCompleted, self._on_group_completed)
+        self.dispatcher.subscribe(AppModeChanged, self._on_app_mode_changed)
         self.dispatcher.subscribe(GroupStreakAdvanced, self._on_group_streak_advanced)
         self.dispatcher.subscribe(ComboCompleted, self._on_combo_completed)
         self.dispatcher.subscribe(PlayerEnrolled, self._on_player_enrolled)
@@ -73,6 +77,7 @@ class PinballApplication:
         self.combo_engine = None
         self.score_engine = None
         self.game_engine = None
+        self.mode_controller = AppModeController(self.dispatcher)
         self._initialized = False
     def initialize(self) -> None:
         """Load configuration and initialize application components."""
@@ -81,6 +86,10 @@ class PinballApplication:
         print("Initializing Pinballengine...")
         switch_config = self.config.load_switches()
         settings = self.config.load_settings({switch["id"] for switch in switch_config})
+        self.mode_controller.configure(
+            settings["app_modes"],
+            settings.get("controls", {}).get("admin_hold_switch_ids"),
+        )
         for switch in switch_config:
             self.switches.register(switch["id"])
         group_config = self.config.load_groups()
@@ -94,7 +103,12 @@ class PinballApplication:
             switch_config,
             combo_config,
         )
-        self.game_engine = GameEngine(self.dispatcher, self.score_engine, settings)
+        self.game_engine = GameEngine(
+            self.dispatcher,
+            self.score_engine,
+            settings,
+            is_admin_mode=lambda: self.mode_controller.mode is AppMode.ADMIN,
+        )
         if self.input_mode == "raspberry":
             hardware = self.config.load_hardware()
             reader = RaspberryPiMuxReader(
@@ -119,11 +133,16 @@ class PinballApplication:
             self._add_input_source(
                 TerminalKeyboardSwitchInput(self.switches, self.config.load_keyboard_mapping())
             )
+        self.mode_controller.finish_boot()
         self._initialized = True
 
     @staticmethod
     def _on_group_completed(event: GroupCompleted) -> None:
         print(f"Group completed: {event.group_id}", flush=True)
+
+    @staticmethod
+    def _on_app_mode_changed(event: AppModeChanged) -> None:
+        print(f"App mode: {event.previous_mode} -> {event.current_mode}", flush=True)
 
     @staticmethod
     def _on_player_enrolled(event: PlayerEnrolled) -> None:
@@ -211,6 +230,8 @@ class PinballApplication:
             self.combo_engine.expire_combos(now_ns)
         if self.game_engine is not None:
             self.game_engine.process_time(now_ns)
+        if self.mode_controller is not None:
+            self.mode_controller.process_time(now_ns)
         self.dispatcher.process()
     def shutdown(self) -> None:
         """Shut down application components."""

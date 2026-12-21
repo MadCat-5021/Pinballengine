@@ -1,6 +1,7 @@
 """Manage multiplayer game lifecycle and ball progression."""
 
 import time
+from collections.abc import Callable
 
 from pinballengine.core.dispatcher import EventDispatcher
 from pinballengine.core.events import (
@@ -12,13 +13,21 @@ from pinballengine.core.events import (
     PlayerEnrolled,
     PlayerTurnChanged,
     SwitchClosed,
+    SwitchOpened,
 )
 
 
 class GameEngine:
     """Manage enrollment, game start, player turns, and mode-specific endings."""
 
-    def __init__(self, dispatcher: EventDispatcher, score_engine: object, settings: dict) -> None:
+    def __init__(
+        self,
+        dispatcher: EventDispatcher,
+        score_engine: object,
+        settings: dict,
+        *,
+        is_admin_mode: Callable[[], bool] | None = None,
+    ) -> None:
         self.dispatcher = dispatcher
         self.score_engine = score_engine
         self.settings = settings
@@ -35,7 +44,12 @@ class GameEngine:
         self.is_ball_in_play = False
         self.is_roster_locked = False
         self._player_index = 0
+        self._enroll_button_pressed = False
+        self._start_button_pressed = False
+        self._is_admin_mode = is_admin_mode or (lambda: False)
         self.score_engine.configure_players([])
+        dispatcher.subscribe(SwitchClosed, self.on_switch_closed)
+        dispatcher.subscribe(SwitchOpened, self.on_switch_opened)
         self.control_switches = self.settings.get("controls", {})
         dispatcher.subscribe(SwitchClosed, self.on_switch_closed)
 
@@ -50,6 +64,47 @@ class GameEngine:
         self.score_engine.add_player(player_number)
         self.dispatcher.publish(PlayerEnrolled(player_number=player_number))
         return player_number
+
+    def on_switch_closed(self, event: SwitchClosed) -> None:
+        """Route configured game controls while preserving switch events."""
+        controls = self.settings.get("controls", {})
+        if event.switch_id == controls.get("start_switch_id"):
+            if not self.is_game_started and not self.is_game_over:
+                self._start_button_pressed = True
+            return
+        if event.switch_id == controls.get("enroll_switch_id"):
+            if not self.is_game_over and not self.is_roster_locked:
+                self._enroll_button_pressed = True
+            return
+        if event.switch_id == controls.get("launch_switch_id"):
+            if self.is_game_started and self.is_ball_staged:
+                self.launch_ball(now_ns=event.timestamp_ns)
+            return
+        if event.switch_id == controls.get("drain_switch_id") and self.is_ball_in_play:
+            self.drain_ball(now_ns=event.timestamp_ns)
+
+    def on_switch_opened(self, event: SwitchOpened) -> None:
+        """Apply button actions on release unless the Admin chord won."""
+        if event.switch_id == self.settings.get("controls", {}).get("enroll_switch_id"):
+            if not self._enroll_button_pressed:
+                return
+            self._enroll_button_pressed = False
+            if (
+                not self._is_admin_mode()
+                and not self.is_game_over
+                and not self.is_roster_locked
+                and len(self.players) < self.settings["max_players"]
+            ):
+                self.enroll_player()
+            return
+        if event.switch_id != self.settings.get("controls", {}).get("start_switch_id"):
+            return
+        if not self._start_button_pressed:
+            return
+        self._start_button_pressed = False
+        if self._is_admin_mode() or self.is_game_started or self.is_game_over:
+            return
+        self.start_game(self.settings.get("default_mode", "standard"), now_ns=event.timestamp_ns)
 
     def start_game(
         self,
@@ -102,28 +157,6 @@ class GameEngine:
             GameStarted(mode=mode, player_count=len(self.players), timestamp_ns=started_at_ns)
         )
         self._stage_ball()
-
-    def on_switch_closed(self, event: SwitchClosed) -> None:
-        """Route configured control switches to the game lifecycle."""
-        controls = self.control_switches
-        if event.switch_id == controls.get("enroll_switch_id"):
-            if (
-                not self.is_game_over
-                and not self.is_roster_locked
-                and len(self.players) < self.settings["max_players"]
-            ):
-                self.enroll_player()
-            return
-        if event.switch_id == controls.get("start_switch_id"):
-            if not self.is_game_started and not self.is_game_over:
-                self.start_game(self.settings.get("default_mode", "standard"))
-            return
-        if event.switch_id == controls.get("launch_switch_id"):
-            if self.is_game_started and self.is_ball_staged:
-                self.launch_ball(now_ns=event.timestamp_ns)
-            return
-        if event.switch_id == controls.get("drain_switch_id") and self.is_ball_in_play:
-            self.drain_ball(now_ns=event.timestamp_ns)
 
     def launch_ball(self, *, now_ns: int | None = None) -> None:
         """Launch the staged ball and permanently lock player enrollment."""

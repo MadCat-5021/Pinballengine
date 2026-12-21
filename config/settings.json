@@ -5,7 +5,14 @@
     "start_switch_id": "start",
     "enroll_switch_id": "enroll",
     "launch_switch_id": "plunger",
-    "drain_switch_id": "drain"
+    "drain_switch_id": "drain",
+    "admin_hold_switch_ids": ["enroll", "start"]
+  },
+  "app_modes": {
+    "attract_duration_seconds": 5,
+    "passive_idle_timeout_seconds": 30,
+    "highscore_duration_seconds": 5,
+    "admin_hold_duration_seconds": 5
   },
   "modes": {
     "standard": {

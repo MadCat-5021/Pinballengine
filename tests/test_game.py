@@ -3,8 +3,16 @@
 import pytest
 
 from pinballengine.core.dispatcher import EventDispatcher
-from pinballengine.core.events import BallStaged, GameEnded, GameStarted, PlayerEnrolled, SwitchClosed
+from pinballengine.core.events import (
+    BallStaged,
+    GameEnded,
+    GameStarted,
+    PlayerEnrolled,
+    SwitchClosed,
+    SwitchOpened,
+)
 from pinballengine.core.game import GameEngine
+from pinballengine.core.modes import AppMode, AppModeController
 
 
 class FakeScoreEngine:
@@ -145,8 +153,11 @@ def test_switch_controls_enroll_start_launch_and_drain() -> None:
     game = GameEngine(dispatcher, FakeScoreEngine(), game_settings())
 
     dispatcher.publish(SwitchClosed(switch_id="enroll"))
+    dispatcher.publish(SwitchOpened(switch_id="enroll"))
     dispatcher.publish(SwitchClosed(switch_id="start"))
+    dispatcher.publish(SwitchOpened(switch_id="start"))
     dispatcher.publish(SwitchClosed(switch_id="enroll"))
+    dispatcher.publish(SwitchOpened(switch_id="enroll"))
     dispatcher.process()
 
     assert game.players == [1, 2]
@@ -167,8 +178,44 @@ def test_start_switch_automatically_enrolls_player_one() -> None:
     game = GameEngine(dispatcher, FakeScoreEngine(), game_settings())
 
     dispatcher.publish(SwitchClosed(switch_id="start"))
+    dispatcher.publish(SwitchOpened(switch_id="start"))
     dispatcher.process()
 
     assert game.players == [1]
     assert game.is_game_started is True
     assert game.is_ball_staged is True
+
+
+def test_admin_chord_suppresses_enroll_and_start_actions() -> None:
+    dispatcher = EventDispatcher()
+    mode_controller = AppModeController(
+        dispatcher,
+        {
+            "attract_duration_seconds": 5,
+            "passive_idle_timeout_seconds": 30,
+            "highscore_duration_seconds": 5,
+            "admin_hold_duration_seconds": 5,
+        },
+        ["enroll", "start"],
+        clock_ns=lambda: 0,
+    )
+    game = GameEngine(
+        dispatcher,
+        FakeScoreEngine(),
+        game_settings(),
+        is_admin_mode=lambda: mode_controller.mode is AppMode.ADMIN,
+    )
+    mode_controller.finish_boot(now_ns=0)
+    mode_controller.finish_attract(now_ns=1)
+
+    dispatcher.publish(SwitchClosed(switch_id="enroll", timestamp_ns=10))
+    dispatcher.publish(SwitchClosed(switch_id="start", timestamp_ns=11))
+    dispatcher.process()
+    mode_controller.process_time(5_000_000_011)
+    dispatcher.publish(SwitchOpened(switch_id="enroll", timestamp_ns=5_000_000_012))
+    dispatcher.publish(SwitchOpened(switch_id="start", timestamp_ns=5_000_000_013))
+    dispatcher.process()
+
+    assert mode_controller.mode is AppMode.ADMIN
+    assert game.players == []
+    assert game.is_game_started is False

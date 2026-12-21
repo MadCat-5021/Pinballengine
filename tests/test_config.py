@@ -15,6 +15,12 @@ def _valid_settings() -> dict:
             "timed": {"duration_seconds": 300, "unlimited_balls": True},
             "one_ball": {"balls_per_player": 1},
         },
+        "app_modes": {
+            "attract_duration_seconds": 5,
+            "passive_idle_timeout_seconds": 30,
+            "highscore_duration_seconds": 5,
+            "admin_hold_duration_seconds": 5,
+        },
         "audio": {"master_volume": 80, "music_volume": 70, "effects_volume": 80},
     }
 
@@ -50,6 +56,15 @@ def test_settings_reject_out_of_range_volume(tmp_path) -> None:
     (tmp_path / "settings.json").write_text(json.dumps(settings), encoding="utf-8")
 
     with pytest.raises(ValueError, match="Invalid effects_volume"):
+        ConfigurationManager(tmp_path).load_settings()
+
+def test_settings_reject_non_positive_app_mode_duration(tmp_path) -> None:
+    """Verify app-mode transitions are configured with positive durations."""
+    settings = _valid_settings()
+    settings["app_modes"]["passive_idle_timeout_seconds"] = 0
+    (tmp_path / "settings.json").write_text(json.dumps(settings), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="Invalid passive_idle_timeout_seconds"):
         ConfigurationManager(tmp_path).load_settings()
 
 def test_load_switches(tmp_path) -> None:

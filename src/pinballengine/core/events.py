@@ -60,6 +60,12 @@ class GameEnded(Event):
     reason: str
 
 @dataclass(frozen=True)
+class AppModeChanged(Event):
+    """Represent a transition between application presentation modes."""
+    previous_mode: str
+    current_mode: str
+
+@dataclass(frozen=True)
 class GroupCompleted(Event):
     """Represent completion of an ALL or SEQUENCE group."""
     group_id: str

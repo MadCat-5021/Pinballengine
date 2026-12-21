@@ -5,6 +5,7 @@ import json
 from pinballengine.core.events import GroupCompleted, SwitchClosed
 from pinballengine.app import PinballApplication
 from pinballengine.hardware.inputs import KeyboardSwitchInput, TerminalKeyboardSwitchInput
+from pinballengine.core.modes import AppMode
 
 def _write_settings(config_dir, *, controls: bool = False) -> None:
     settings = {
@@ -14,6 +15,12 @@ def _write_settings(config_dir, *, controls: bool = False) -> None:
             "standard": {"balls_per_player_options": [3, 5], "default_balls_per_player": 3},
             "timed": {"duration_seconds": 300, "unlimited_balls": True},
             "one_ball": {"balls_per_player": 1},
+        },
+        "app_modes": {
+            "attract_duration_seconds": 5,
+            "passive_idle_timeout_seconds": 30,
+            "highscore_duration_seconds": 5,
+            "admin_hold_duration_seconds": 5,
         },
         "audio": {"master_volume": 80, "music_volume": 70, "effects_volume": 80},
     }
@@ -273,6 +280,50 @@ def test_application_awards_repeated_right_ramp_streak(tmp_path, capsys) -> None
     assert "Group streak: right_ramp x2" in output
     assert "Group streak: right_ramp x3" in output
     assert application.score_engine.total_score == 3750
+
+def test_app_mode_controller_tracks_game_and_switch_activity(tmp_path, monkeypatch) -> None:
+    """Verify app starts in attract, responds to controls, and enters gameplay."""
+    switches = [
+        {"id": switch_id, "name": switch_id, "mux": 0, "channel": channel, "debounce_ms": 5, "type": "mechanical"}
+        for channel, switch_id in enumerate(("start", "enroll", "plunger", "drain"))
+    ]
+    (tmp_path / "switches.json").write_text(json.dumps({"switches": switches}), encoding="utf-8")
+    (tmp_path / "groups.json").write_text(json.dumps({"groups": []}), encoding="utf-8")
+    (tmp_path / "keyboard.json").write_text(
+        json.dumps({"keys": {"m": "start", "n": "enroll", "x": "plunger", "c": "drain"}}),
+        encoding="utf-8",
+    )
+    _write_settings(tmp_path, controls=True)
+    monkeypatch.setattr(KeyboardSwitchInput, "start", lambda self: None)
+    application = PinballApplication(str(tmp_path), input_mode="keyboard")
+    application.initialize()
+
+    assert application.mode_controller.mode is AppMode.ATTRACT
+    application.input_source.handle_key("m", True)
+    application.input_source.handle_key("m", False)
+    application.process_events()
+
+    assert application.mode_controller.mode is AppMode.PLAYING
+
+def test_app_loop_executes_attract_timeout(tmp_path, monkeypatch) -> None:
+    """Verify app event processing advances timed presentation modes."""
+    import pinballengine.app as app_module
+
+    (tmp_path / "switches.json").write_text(json.dumps({"switches": []}), encoding="utf-8")
+    (tmp_path / "groups.json").write_text(json.dumps({"groups": []}), encoding="utf-8")
+    _write_settings(tmp_path)
+    application = PinballApplication(str(tmp_path))
+    application.initialize()
+    entered_at_ns = application.mode_controller._entered_at_ns
+    monkeypatch.setattr(
+        app_module.time,
+        "monotonic_ns",
+        lambda: entered_at_ns + 5_000_000_000,
+    )
+
+    application.process_events()
+
+    assert application.mode_controller.mode is AppMode.PASSIVE
 
 def test_keyboard_controls_enroll_start_launch_and_advance_player(tmp_path, monkeypatch) -> None:
     """Verify keyboard buttons drive the multiplayer game lifecycle."""

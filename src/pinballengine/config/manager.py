@@ -42,6 +42,30 @@ class ConfigurationManager:
             unknown_controls = set(control_switch_ids) - switch_ids
             if unknown_controls:
                 raise ValueError(f"Unknown game control switch: {min(unknown_controls)}")
+        admin_hold_switch_ids = controls.get("admin_hold_switch_ids")
+        if admin_hold_switch_ids is not None and (
+            not isinstance(admin_hold_switch_ids, list)
+            or len(admin_hold_switch_ids) != 2
+            or any(not isinstance(switch_id, str) or not switch_id for switch_id in admin_hold_switch_ids)
+            or len(set(admin_hold_switch_ids)) != 2
+        ):
+            raise ValueError("Admin hold requires two distinct switch identifiers")
+        if switch_ids is not None and admin_hold_switch_ids is not None:
+            unknown_admin_switches = set(admin_hold_switch_ids) - switch_ids
+            if unknown_admin_switches:
+                raise ValueError(f"Unknown admin hold switch: {min(unknown_admin_switches)}")
+        app_modes = settings.get("app_modes", {})
+        if not isinstance(app_modes, dict):
+            raise ValueError("Invalid application modes configuration")
+        for duration_name in (
+            "attract_duration_seconds",
+            "passive_idle_timeout_seconds",
+            "highscore_duration_seconds",
+            "admin_hold_duration_seconds",
+        ):
+            duration = app_modes.get(duration_name)
+            if type(duration) is not int or duration <= 0:
+                raise ValueError(f"Invalid {duration_name}: {duration}")
         self._validate_standard_mode(modes.get("standard"))
         self._validate_timed_mode(modes.get("timed"))
         self._validate_one_ball_mode(modes.get("one_ball"))
