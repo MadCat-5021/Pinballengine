@@ -1,7 +1,13 @@
 """Tests for score awards from completed groups."""
 
 from pinballengine.core.dispatcher import EventDispatcher
-from pinballengine.core.events import ComboCompleted, GroupCompleted, ScoreChanged, SwitchClosed
+from pinballengine.core.events import (
+    ComboCompleted,
+    GroupCompleted,
+    GroupStreakAdvanced,
+    ScoreChanged,
+    SwitchClosed,
+)
 from pinballengine.core.scoring import ScoreEngine
 
 
@@ -113,3 +119,21 @@ def test_repeated_combo_bonus_increases_by_fixed_increment() -> None:
 
     assert [update.points_awarded for update in updates] == [500, 750]
     assert score_engine.total_score == 1250
+
+
+def test_group_streak_bonus_increases_by_fixed_increment() -> None:
+    dispatcher = EventDispatcher()
+    score_engine = ScoreEngine(
+        dispatcher,
+        [{"id": "right_ramp", "completion_score": 1000, "repeat_bonus": 250}],
+        [],
+    )
+    updates = []
+    dispatcher.subscribe(ScoreChanged, updates.append)
+
+    dispatcher.publish(GroupStreakAdvanced(group_id="right_ramp", streak_count=2))
+    dispatcher.publish(GroupStreakAdvanced(group_id="right_ramp", streak_count=3))
+    dispatcher.process()
+
+    assert [update.points_awarded for update in updates] == [250, 500]
+    assert score_engine.total_score == 750

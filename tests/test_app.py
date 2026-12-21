@@ -2,7 +2,7 @@
 
 import json
 
-from pinballengine.core.events import SwitchClosed
+from pinballengine.core.events import GroupCompleted, SwitchClosed
 from pinballengine.app import PinballApplication
 from pinballengine.hardware.inputs import KeyboardSwitchInput, TerminalKeyboardSwitchInput
 
@@ -209,3 +209,28 @@ def test_application_awards_left_ramp_alta_curva_combo(tmp_path, capsys) -> None
     assert "Combo completed: left_ramp_alta_curva (streak 1)" in output
     assert "Score: 2700 (+500 from combo left_ramp_alta_curva)" in output
     assert application.score_engine.total_score == 2700
+
+def test_application_awards_repeated_right_ramp_streak(tmp_path, capsys) -> None:
+    """Verify repeated group completions earn incremental streak bonuses."""
+    switch = {"id": "right_ramp", "name": "Right Ramp", "mux": 0, "channel": 0, "debounce_ms": 5, "type": "mechanical"}
+    group = {
+        "id": "right_ramp",
+        "type": "ALL",
+        "switches": ["right_ramp"],
+        "completion_score": 1000,
+        "streak_window_ms": 8000,
+        "repeat_bonus": 250,
+    }
+    (tmp_path / "switches.json").write_text(json.dumps({"switches": [switch]}), encoding="utf-8")
+    (tmp_path / "groups.json").write_text(json.dumps({"groups": [group]}), encoding="utf-8")
+    application = PinballApplication(str(tmp_path))
+    application.initialize()
+
+    for _ in range(3):
+        application.dispatcher.publish(GroupCompleted(group_id="right_ramp"))
+    application.process_events()
+
+    output = capsys.readouterr().out
+    assert "Group streak: right_ramp x2" in output
+    assert "Group streak: right_ramp x3" in output
+    assert application.score_engine.total_score == 3750

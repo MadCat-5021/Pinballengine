@@ -145,9 +145,9 @@ eight seconds of the previous completion:
                     "id": "left_ramp_alta_curva",
                     "groups": ["left_ramp", "alta_curva"],
                     "window_ms": 5000,
-                      "streak_window_ms": 8000,
-                      "bonus_score": 500,
-                      "repeat_bonus": 250
+                                        "streak_window_ms": 8000,
+                                        "bonus_score": 500,
+                                        "repeat_bonus": 250
                 }
             ]
         }
@@ -156,6 +156,12 @@ The combo window starts when the first group completes. The streak window is
 separate from that combo window and from `alta_curva`'s spinner sequence timeout
 in `config/groups.json`. Completing another group during an active streak resets
 it.
+
+Individual group streaks use optional `streak_window_ms` and `repeat_bonus`
+fields on a group in `config/groups.json`. For example, `right_ramp` scores its
+normal group points every time; consecutive completions within eight seconds
+also add 250 points on the second completion, 500 on the third, and so on. Any
+other completed group or an expired window resets that streak.
 
 ### 2.4 Coils
 

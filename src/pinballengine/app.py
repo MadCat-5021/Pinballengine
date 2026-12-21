@@ -5,10 +5,17 @@ import time
 
 from pinballengine.config.manager import ConfigurationManager
 from pinballengine.core.dispatcher import EventDispatcher
-from pinballengine.core.events import ComboCompleted, GroupCompleted, ScoreChanged, SequenceFailed
+from pinballengine.core.events import (
+    ComboCompleted,
+    GroupCompleted,
+    GroupStreakAdvanced,
+    ScoreChanged,
+    SequenceFailed,
+)
 from pinballengine.core.combos import ComboEngine
 from pinballengine.core.groups import GroupEngine
 from pinballengine.core.scoring import ScoreEngine
+from pinballengine.core.streaks import GroupStreakEngine
 from pinballengine.hardware.inputs import (
     KeyboardSwitchInput,
     MultiplexerSwitchInput,
@@ -38,6 +45,7 @@ class PinballApplication:
         self.keyboard_input = keyboard_input
         self.dispatcher = EventDispatcher()
         self.dispatcher.subscribe(GroupCompleted, self._on_group_completed)
+        self.dispatcher.subscribe(GroupStreakAdvanced, self._on_group_streak_advanced)
         self.dispatcher.subscribe(ComboCompleted, self._on_combo_completed)
         self.dispatcher.subscribe(SequenceFailed, self._on_sequence_failed)
         self.dispatcher.subscribe(ScoreChanged, self._on_score_changed)
@@ -46,6 +54,7 @@ class PinballApplication:
         self.input_source: SwitchInputSource | None = None
         self.input_sources: list[SwitchInputSource] = []
         self.group_engine = None
+        self.group_streak_engine = None
         self.combo_engine = None
         self.score_engine = None
         self._initialized = False
@@ -60,6 +69,7 @@ class PinballApplication:
         group_config = self.config.load_groups()
         combo_config = self.config.load_combos(group_config)
         self.group_engine = GroupEngine(self.dispatcher, group_config)
+        self.group_streak_engine = GroupStreakEngine(self.dispatcher, group_config)
         self.combo_engine = ComboEngine(self.dispatcher, combo_config)
         self.score_engine = ScoreEngine(
             self.dispatcher,
@@ -96,6 +106,10 @@ class PinballApplication:
     @staticmethod
     def _on_group_completed(event: GroupCompleted) -> None:
         print(f"Group completed: {event.group_id}", flush=True)
+
+    @staticmethod
+    def _on_group_streak_advanced(event: GroupStreakAdvanced) -> None:
+        print(f"Group streak: {event.group_id} x{event.streak_count}", flush=True)
 
     @staticmethod
     def _on_combo_completed(event: ComboCompleted) -> None:
@@ -144,6 +158,8 @@ class PinballApplication:
         now_ns = time.monotonic_ns()
         if self.group_engine is not None:
             self.group_engine.expire_sequences(now_ns)
+        if self.group_streak_engine is not None:
+            self.group_streak_engine.expire_streaks(now_ns)
         if self.combo_engine is not None:
             self.combo_engine.expire_combos(now_ns)
         self.dispatcher.process()

@@ -24,6 +24,12 @@ class GroupCompleted(Event):
     group_id: str
 
 @dataclass(frozen=True)
+class GroupStreakAdvanced(Event):
+    """Represent a repeated completion of the same group."""
+    group_id: str
+    streak_count: int
+
+@dataclass(frozen=True)
 class ComboCompleted(Event):
     """Represent completion of a configured group combo."""
     combo_id: str

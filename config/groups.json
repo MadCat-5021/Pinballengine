@@ -22,7 +22,9 @@
             "id": "right_ramp",
             "type": "SEQUENCE",
             "switches": ["right_ramp", "orbit_rear", "orbit_front"],
-            "completion_score": 1000
+            "completion_score": 1000,
+            "streak_window_ms": 8000,
+            "repeat_bonus": 250
         },
         {
             "id": "left_ramp",

@@ -183,6 +183,16 @@ def test_group_rejects_invalid_completion_score(tmp_path) -> None:
     with pytest.raises(ValueError, match="Invalid completion score"):
         ConfigurationManager(tmp_path).load_groups()
 
+def test_group_streak_settings_must_be_configured_together(tmp_path) -> None:
+    """Verify group streak options require both a timeout and repeat bonus."""
+    switch = {"id": "right_ramp", "name": "Right Ramp", "mux": 0, "channel": 0, "debounce_ms": 5, "type": "mechanical"}
+    group = {"id": "right_ramp", "type": "ALL", "switches": ["right_ramp"], "completion_score": 100, "repeat_bonus": 250}
+    (tmp_path / "switches.json").write_text(json.dumps({"switches": [switch]}), encoding="utf-8")
+    (tmp_path / "groups.json").write_text(json.dumps({"groups": [group]}), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="Group streak requires both"):
+        ConfigurationManager(tmp_path).load_groups()
+
 def test_refresh_timeout_policy_requires_timeout(tmp_path) -> None:
     """Verify spinner repeat policy cannot be enabled without a timeout."""
     switches = {"switches": [{"id": "spinner", "name": "Spinner", "mux": 0, "channel": 0, "debounce_ms": 5, "type": "mechanical"}]}

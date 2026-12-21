@@ -175,6 +175,8 @@ class ConfigurationManager:
             completion_score = group["completion_score"]
             timeout_ms = group.get("timeout_ms")
             entry_repeat_policy = group.get("entry_repeat_policy", "ROLLBACK")
+            streak_window_ms = group.get("streak_window_ms")
+            repeat_bonus = group.get("repeat_bonus")
             if not isinstance(group_id, str) or not group_id:
                 raise ValueError("Invalid group identifier")
             if group_id in group_ids:
@@ -193,6 +195,12 @@ class ConfigurationManager:
                 raise ValueError(f"Invalid entry repeat policy for group {group_id}: {entry_repeat_policy}")
             if entry_repeat_policy == "REFRESH_TIMEOUT" and timeout_ms is None:
                 raise ValueError(f"REFRESH_TIMEOUT requires timeout_ms for group {group_id}")
+            if (streak_window_ms is None) != (repeat_bonus is None):
+                raise ValueError(f"Group streak requires both streak_window_ms and repeat_bonus: {group_id}")
+            if streak_window_ms is not None and (type(streak_window_ms) is not int or streak_window_ms <= 0):
+                raise ValueError(f"Invalid group streak window for {group_id}: {streak_window_ms}")
+            if repeat_bonus is not None and (type(repeat_bonus) is not int or repeat_bonus < 0):
+                raise ValueError(f"Invalid group repeat bonus for {group_id}: {repeat_bonus}")
             if not isinstance(group_switches, list) or not group_switches:
                 raise ValueError(f"Group must contain at least one switch: {group_id}")
             seen_switches = set()
