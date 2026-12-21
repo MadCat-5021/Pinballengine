@@ -29,6 +29,14 @@
             "type": "SEQUENCE",
             "switches": ["left_ramp", "escape"],
             "completion_score": 1100
+        },
+        {
+            "id": "alta_curva",
+            "type": "SEQUENCE",
+            "switches": ["spinner", "orbit_right"],
+            "completion_score": 1100,
+            "timeout_ms": 2000,
+            "entry_repeat_policy": "REFRESH_TIMEOUT"
         }
     ]
 }

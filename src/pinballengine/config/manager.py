@@ -108,6 +108,58 @@ class ConfigurationManager:
         switch_ids = {switch["id"] for switch in switches}
         self._validate_groups(groups, switch_ids)
         return groups
+    def load_combos(self, groups: list[dict]) -> list[dict]:
+        """Load and validate ordered group combos and their bonus settings."""
+        file_path = self.config_dir / "combos.json"
+        if not file_path.exists():
+            return []
+        with file_path.open("r", encoding="utf-8") as file:
+            data = json.load(file)
+        if not isinstance(data, dict) or not isinstance(data.get("combos"), list):
+            raise ValueError("Invalid combo configuration format")
+        combos = data["combos"]
+        group_ids = {group["id"] for group in groups}
+        self._validate_combos(combos, group_ids)
+        return combos
+    def _validate_combos(self, combos: list[dict], group_ids: set[str]) -> None:
+        """Validate combo identifiers, group order, time windows, and bonuses."""
+        combo_ids = set()
+        for combo in combos:
+            if not isinstance(combo, dict):
+                raise ValueError("Invalid combo entry")
+            required = (
+                "id",
+                "groups",
+                "window_ms",
+                "streak_window_ms",
+                "bonus_score",
+                "repeat_bonus",
+            )
+            if any(key not in combo for key in required):
+                raise ValueError("Missing required combo configuration field")
+            combo_id = combo["id"]
+            group_sequence = combo["groups"]
+            window_ms = combo["window_ms"]
+            streak_window_ms = combo["streak_window_ms"]
+            bonus_score = combo["bonus_score"]
+            repeat_bonus = combo["repeat_bonus"]
+            if not isinstance(combo_id, str) or not combo_id:
+                raise ValueError("Invalid combo identifier")
+            if combo_id in combo_ids:
+                raise ValueError(f"Duplicate combo identifier: {combo_id}")
+            if not isinstance(group_sequence, list) or len(group_sequence) < 2:
+                raise ValueError(f"Combo must contain at least two groups: {combo_id}")
+            if any(not isinstance(group_id, str) or group_id not in group_ids for group_id in group_sequence):
+                raise ValueError(f"Unknown group in combo: {combo_id}")
+            if type(window_ms) is not int or window_ms <= 0:
+                raise ValueError(f"Invalid combo window for {combo_id}: {window_ms}")
+            if type(streak_window_ms) is not int or streak_window_ms <= 0:
+                raise ValueError(f"Invalid combo streak window for {combo_id}: {streak_window_ms}")
+            if type(bonus_score) is not int or bonus_score < 0:
+                raise ValueError(f"Invalid combo bonus for {combo_id}: {bonus_score}")
+            if type(repeat_bonus) is not int or repeat_bonus < 0:
+                raise ValueError(f"Invalid repeated combo bonus for {combo_id}: {repeat_bonus}")
+            combo_ids.add(combo_id)
     def _validate_groups(self, groups: list[dict], switch_ids: set[str]) -> None:
         """Validate group identifiers, types, and switch references."""
         group_ids = set()
@@ -121,6 +173,8 @@ class ConfigurationManager:
             group_type = group["type"]
             group_switches = group["switches"]
             completion_score = group["completion_score"]
+            timeout_ms = group.get("timeout_ms")
+            entry_repeat_policy = group.get("entry_repeat_policy", "ROLLBACK")
             if not isinstance(group_id, str) or not group_id:
                 raise ValueError("Invalid group identifier")
             if group_id in group_ids:
@@ -129,6 +183,16 @@ class ConfigurationManager:
                 raise ValueError(f"Invalid group type: {group_type}")
             if type(completion_score) is not int or completion_score < 0:
                 raise ValueError(f"Invalid completion score for group {group_id}: {completion_score}")
+            if group_type != "SEQUENCE" and (
+                "timeout_ms" in group or "entry_repeat_policy" in group
+            ):
+                raise ValueError(f"Sequence options are only valid for SEQUENCE groups: {group_id}")
+            if timeout_ms is not None and (type(timeout_ms) is not int or timeout_ms <= 0):
+                raise ValueError(f"Invalid sequence timeout for group {group_id}: {timeout_ms}")
+            if entry_repeat_policy not in ("ROLLBACK", "REFRESH_TIMEOUT"):
+                raise ValueError(f"Invalid entry repeat policy for group {group_id}: {entry_repeat_policy}")
+            if entry_repeat_policy == "REFRESH_TIMEOUT" and timeout_ms is None:
+                raise ValueError(f"REFRESH_TIMEOUT requires timeout_ms for group {group_id}")
             if not isinstance(group_switches, list) or not group_switches:
                 raise ValueError(f"Group must contain at least one switch: {group_id}")
             seen_switches = set()

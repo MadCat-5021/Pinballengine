@@ -1,7 +1,7 @@
 """Tests for score awards from completed groups."""
 
 from pinballengine.core.dispatcher import EventDispatcher
-from pinballengine.core.events import GroupCompleted, ScoreChanged, SwitchClosed
+from pinballengine.core.events import ComboCompleted, GroupCompleted, ScoreChanged, SwitchClosed
 from pinballengine.core.scoring import ScoreEngine
 
 
@@ -74,3 +74,42 @@ def test_switch_without_activation_score_adds_no_points() -> None:
 
     assert score_engine.total_score == 0
     assert updates == []
+
+
+def test_combo_completion_awards_configured_bonus() -> None:
+    dispatcher = EventDispatcher()
+    score_engine = ScoreEngine(
+        dispatcher,
+        [],
+        [],
+        [{"id": "left_ramp_alta_curva", "bonus_score": 500, "repeat_bonus": 250}],
+    )
+    updates = []
+    dispatcher.subscribe(ScoreChanged, updates.append)
+
+    dispatcher.publish(ComboCompleted(combo_id="left_ramp_alta_curva"))
+    dispatcher.process()
+
+    assert score_engine.total_score == 500
+    assert updates[0].source_type == "combo"
+    assert updates[0].source_id == "left_ramp_alta_curva"
+    assert updates[0].points_awarded == 500
+
+
+def test_repeated_combo_bonus_increases_by_fixed_increment() -> None:
+    dispatcher = EventDispatcher()
+    score_engine = ScoreEngine(
+        dispatcher,
+        [],
+        [],
+        [{"id": "left_ramp_alta_curva", "bonus_score": 500, "repeat_bonus": 250}],
+    )
+    updates = []
+    dispatcher.subscribe(ScoreChanged, updates.append)
+
+    dispatcher.publish(ComboCompleted(combo_id="left_ramp_alta_curva", streak_count=1))
+    dispatcher.publish(ComboCompleted(combo_id="left_ramp_alta_curva", streak_count=2))
+    dispatcher.process()
+
+    assert [update.points_awarded for update in updates] == [500, 750]
+    assert score_engine.total_score == 1250

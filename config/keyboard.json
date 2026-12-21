@@ -6,6 +6,8 @@
         "f": "right_ramp",
         "j": "orbit_front",
         "k": "orbit_rear",
+        "l": "orbit_right",
+        "p": "spinner",
         "1": "gate_1",
         "2": "gate_2",
         "3": "gate_3",

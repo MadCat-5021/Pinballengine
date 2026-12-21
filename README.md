@@ -131,6 +131,32 @@ The default app API remains in simulator mode for tests and library use. The
 command-line entry point defaults to terminal keyboard mode; use
 `--input simulator` for a one-shot, hardware-free run.
 
+#### Combos
+
+`config/combos.json` defines ordered sequences of completed groups, their time
+window, a base bonus, and a linear repeat bonus. For example, `left_ramp`
+followed by `alta_curva` within five seconds awards 500 bonus points on the
+first completion and 250 additional points for each repeated combo within
+eight seconds of the previous completion:
+
+        {
+            "combos": [
+                {
+                    "id": "left_ramp_alta_curva",
+                    "groups": ["left_ramp", "alta_curva"],
+                    "window_ms": 5000,
+                      "streak_window_ms": 8000,
+                      "bonus_score": 500,
+                      "repeat_bonus": 250
+                }
+            ]
+        }
+
+The combo window starts when the first group completes. The streak window is
+separate from that combo window and from `alta_curva`'s spinner sequence timeout
+in `config/groups.json`. Completing another group during an active streak resets
+it.
+
 ### 2.4 Coils
 
 The machine contains 12 electromagnetic coils controlled

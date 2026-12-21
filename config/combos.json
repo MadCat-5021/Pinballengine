@@ -1,0 +1,12 @@
+{
+    "combos": [
+        {
+            "id": "left_ramp_alta_curva",
+            "groups": ["left_ramp", "alta_curva"],
+            "window_ms": 5000,
+            "streak_window_ms": 8000,
+            "bonus_score": 500,
+            "repeat_bonus": 250
+        }
+    ]
+}

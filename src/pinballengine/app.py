@@ -5,7 +5,8 @@ import time
 
 from pinballengine.config.manager import ConfigurationManager
 from pinballengine.core.dispatcher import EventDispatcher
-from pinballengine.core.events import GroupCompleted, ScoreChanged, SequenceFailed
+from pinballengine.core.events import ComboCompleted, GroupCompleted, ScoreChanged, SequenceFailed
+from pinballengine.core.combos import ComboEngine
 from pinballengine.core.groups import GroupEngine
 from pinballengine.core.scoring import ScoreEngine
 from pinballengine.hardware.inputs import (
@@ -37,6 +38,7 @@ class PinballApplication:
         self.keyboard_input = keyboard_input
         self.dispatcher = EventDispatcher()
         self.dispatcher.subscribe(GroupCompleted, self._on_group_completed)
+        self.dispatcher.subscribe(ComboCompleted, self._on_combo_completed)
         self.dispatcher.subscribe(SequenceFailed, self._on_sequence_failed)
         self.dispatcher.subscribe(ScoreChanged, self._on_score_changed)
         self.switches = SwitchSimulator(self.dispatcher)
@@ -44,6 +46,7 @@ class PinballApplication:
         self.input_source: SwitchInputSource | None = None
         self.input_sources: list[SwitchInputSource] = []
         self.group_engine = None
+        self.combo_engine = None
         self.score_engine = None
         self._initialized = False
     def initialize(self) -> None:
@@ -55,8 +58,15 @@ class PinballApplication:
         for switch in switch_config:
             self.switches.register(switch["id"])
         group_config = self.config.load_groups()
+        combo_config = self.config.load_combos(group_config)
         self.group_engine = GroupEngine(self.dispatcher, group_config)
-        self.score_engine = ScoreEngine(self.dispatcher, group_config, switch_config)
+        self.combo_engine = ComboEngine(self.dispatcher, combo_config)
+        self.score_engine = ScoreEngine(
+            self.dispatcher,
+            group_config,
+            switch_config,
+            combo_config,
+        )
         if self.input_mode == "raspberry":
             hardware = self.config.load_hardware()
             reader = RaspberryPiMuxReader(
@@ -86,6 +96,13 @@ class PinballApplication:
     @staticmethod
     def _on_group_completed(event: GroupCompleted) -> None:
         print(f"Group completed: {event.group_id}", flush=True)
+
+    @staticmethod
+    def _on_combo_completed(event: ComboCompleted) -> None:
+        print(
+            f"Combo completed: {event.combo_id} (streak {event.streak_count})",
+            flush=True,
+        )
 
     @staticmethod
     def _on_sequence_failed(event: SequenceFailed) -> None:
@@ -123,6 +140,12 @@ class PinballApplication:
         """Process pending application events."""
         for source in self.input_sources:
             source.poll()
+        self.dispatcher.process()
+        now_ns = time.monotonic_ns()
+        if self.group_engine is not None:
+            self.group_engine.expire_sequences(now_ns)
+        if self.combo_engine is not None:
+            self.combo_engine.expire_combos(now_ns)
         self.dispatcher.process()
     def shutdown(self) -> None:
         """Shut down application components."""

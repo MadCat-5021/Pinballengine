@@ -183,3 +183,29 @@ def test_raspberry_mode_can_run_mux_and_terminal_keyboard_together(tmp_path, mon
     assert len(application.input_sources) == 2
     assert application.input_source is application.input_sources[0]
     application.shutdown()
+
+def test_application_awards_left_ramp_alta_curva_combo(tmp_path, capsys) -> None:
+    """Verify group scores and combo bonus accumulate through the app."""
+    switches = [
+        {"id": switch_id, "name": switch_id, "mux": 0, "channel": channel, "debounce_ms": 5, "type": "mechanical"}
+        for channel, switch_id in enumerate(("left_ramp", "escape", "spinner", "orbit_right"))
+    ]
+    groups = [
+        {"id": "left_ramp", "type": "SEQUENCE", "switches": ["left_ramp", "escape"], "completion_score": 1100},
+        {"id": "alta_curva", "type": "SEQUENCE", "switches": ["spinner", "orbit_right"], "completion_score": 1100},
+    ]
+    combos = [{"id": "left_ramp_alta_curva", "groups": ["left_ramp", "alta_curva"], "window_ms": 5000, "streak_window_ms": 8000, "bonus_score": 500, "repeat_bonus": 250}]
+    (tmp_path / "switches.json").write_text(json.dumps({"switches": switches}), encoding="utf-8")
+    (tmp_path / "groups.json").write_text(json.dumps({"groups": groups}), encoding="utf-8")
+    (tmp_path / "combos.json").write_text(json.dumps({"combos": combos}), encoding="utf-8")
+    application = PinballApplication(str(tmp_path))
+    application.initialize()
+
+    for switch_id in ("left_ramp", "escape", "spinner", "orbit_right"):
+        application.dispatcher.publish(SwitchClosed(switch_id=switch_id))
+    application.process_events()
+
+    output = capsys.readouterr().out
+    assert "Combo completed: left_ramp_alta_curva (streak 1)" in output
+    assert "Score: 2700 (+500 from combo left_ramp_alta_curva)" in output
+    assert application.score_engine.total_score == 2700

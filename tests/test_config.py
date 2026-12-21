@@ -116,6 +116,44 @@ def test_load_groups(tmp_path) -> None:
     manager = ConfigurationManager(tmp_path)
     assert manager.load_groups() == groups["groups"]
 
+def test_load_combos_validates_group_references(tmp_path) -> None:
+    """Verify combos reference configured groups and preserve their settings."""
+    groups = [
+        {"id": "left_ramp", "type": "SEQUENCE", "switches": ["s1"], "completion_score": 100},
+        {"id": "alta_curva", "type": "SEQUENCE", "switches": ["s2"], "completion_score": 100},
+    ]
+    combos = [{"id": "left_ramp_alta_curva", "groups": ["left_ramp", "alta_curva"], "window_ms": 5000, "streak_window_ms": 8000, "bonus_score": 500, "repeat_bonus": 250}]
+    (tmp_path / "combos.json").write_text(json.dumps({"combos": combos}), encoding="utf-8")
+
+    assert ConfigurationManager(tmp_path).load_combos(groups) == combos
+
+def test_load_combos_defaults_to_empty_when_not_configured(tmp_path) -> None:
+    """Verify projects without combos keep working with no combo definitions."""
+    assert ConfigurationManager(tmp_path).load_combos([]) == []
+
+def test_load_combos_rejects_unknown_group(tmp_path) -> None:
+    """Verify a combo cannot reference a group that does not exist."""
+    combo = {"id": "bad_combo", "groups": ["left_ramp", "missing_group"], "window_ms": 5000, "streak_window_ms": 8000, "bonus_score": 500, "repeat_bonus": 250}
+    (tmp_path / "combos.json").write_text(json.dumps({"combos": [combo]}), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="Unknown group in combo"):
+        ConfigurationManager(tmp_path).load_combos([{"id": "left_ramp"}])
+
+def test_load_combos_rejects_invalid_streak_settings(tmp_path) -> None:
+    """Verify streak windows must be positive and repeat bonuses non-negative."""
+    combo = {
+        "id": "left_ramp_alta_curva",
+        "groups": ["left_ramp", "alta_curva"],
+        "window_ms": 5000,
+        "streak_window_ms": 8000,
+        "bonus_score": 500,
+        "repeat_bonus": -250,
+    }
+    (tmp_path / "combos.json").write_text(json.dumps({"combos": [combo]}), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="Invalid repeated combo bonus"):
+        ConfigurationManager(tmp_path).load_combos([{"id": "left_ramp"}, {"id": "alta_curva"}])
+
 def test_duplicate_group_id(tmp_path) -> None:
     """Verify that duplicate group identifiers are rejected."""
     switches = {"switches": [{"id": "switch_1", "name": "Switch 1", "mux": 0, "channel": 0, "debounce_ms": 5, "type": "mechanical"}]}
@@ -143,6 +181,38 @@ def test_group_rejects_invalid_completion_score(tmp_path) -> None:
     (tmp_path / "groups.json").write_text(json.dumps(groups), encoding="utf-8")
 
     with pytest.raises(ValueError, match="Invalid completion score"):
+        ConfigurationManager(tmp_path).load_groups()
+
+def test_refresh_timeout_policy_requires_timeout(tmp_path) -> None:
+    """Verify spinner repeat policy cannot be enabled without a timeout."""
+    switches = {"switches": [{"id": "spinner", "name": "Spinner", "mux": 0, "channel": 0, "debounce_ms": 5, "type": "mechanical"}]}
+    group = {
+        "id": "spinner_shot",
+        "type": "SEQUENCE",
+        "switches": ["spinner"],
+        "completion_score": 100,
+        "entry_repeat_policy": "REFRESH_TIMEOUT",
+    }
+    (tmp_path / "switches.json").write_text(json.dumps(switches), encoding="utf-8")
+    (tmp_path / "groups.json").write_text(json.dumps({"groups": [group]}), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="REFRESH_TIMEOUT requires timeout_ms"):
+        ConfigurationManager(tmp_path).load_groups()
+
+def test_sequence_rejects_non_positive_timeout(tmp_path) -> None:
+    """Verify sequence timeouts must be positive integer milliseconds."""
+    switches = {"switches": [{"id": "spinner", "name": "Spinner", "mux": 0, "channel": 0, "debounce_ms": 5, "type": "mechanical"}]}
+    group = {
+        "id": "spinner_shot",
+        "type": "SEQUENCE",
+        "switches": ["spinner"],
+        "completion_score": 100,
+        "timeout_ms": 0,
+    }
+    (tmp_path / "switches.json").write_text(json.dumps(switches), encoding="utf-8")
+    (tmp_path / "groups.json").write_text(json.dumps({"groups": [group]}), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="Invalid sequence timeout"):
         ConfigurationManager(tmp_path).load_groups()
 
 def test_invalid_group_type(tmp_path) -> None:

@@ -123,10 +123,19 @@
             "activation_score": 30
         },
         {
+            "id": "escape",
+            "name": "Escape lane",
+            "mux": 0,
+            "channel": 14,
+            "debounce_ms": 5,
+            "type": "mechanical",
+            "activation_score": 100
+        },
+        {
             "id": "drop_1",
             "name": "Drop 1",
-            "mux": 0,
-            "channel": 15,
+            "mux": 1,
+            "channel": 0,
             "debounce_ms": 5,
             "type": "mechanical",
             "activation_score": 40
@@ -135,7 +144,7 @@
             "id": "drop_2",
             "name": "Drop 2",
             "mux": 1,
-            "channel": 0,
+            "channel": 1,
             "debounce_ms": 5,
             "type": "mechanical",
             "activation_score": 40
@@ -144,7 +153,7 @@
             "id": "drop_3",
             "name": "Drop 3",
             "mux": 1,
-            "channel": 1,
+            "channel": 2,
             "debounce_ms": 5,
             "type": "mechanical",
             "activation_score": 40
@@ -153,19 +162,28 @@
             "id": "drop_4",
             "name": "Drop 4",
             "mux": 1,
-            "channel": 2,
+            "channel": 3,
             "debounce_ms": 5,
             "type": "mechanical",
             "activation_score": 40
         },
         {
-            "id": "escape",
-            "name": "Escape lane",
-            "mux": 0,
-            "channel": 14,
+            "id": "orbit_right",
+            "name": "Orbit Right",
+            "mux": 1,
+            "channel": 4,
             "debounce_ms": 5,
             "type": "mechanical",
-            "activation_score": 100
+            "activation_score": 20
+        },
+        {
+            "id": "spinner",
+            "name": "Spinner",
+            "mux": 1,
+            "channel": 5,
+            "debounce_ms": 5,
+            "type": "mechanical",
+            "activation_score": 10
         }
     ]
 }

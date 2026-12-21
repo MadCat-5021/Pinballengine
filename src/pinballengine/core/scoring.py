@@ -1,7 +1,7 @@
 """Award configured points for completed groups."""
 
 from pinballengine.core.dispatcher import EventDispatcher
-from pinballengine.core.events import GroupCompleted, ScoreChanged, SwitchClosed
+from pinballengine.core.events import ComboCompleted, GroupCompleted, ScoreChanged, SwitchClosed
 
 
 class ScoreEngine:
@@ -12,6 +12,7 @@ class ScoreEngine:
         dispatcher: EventDispatcher,
         groups: list[dict],
         switches: list[dict],
+        combos: list[dict] | None = None,
     ) -> None:
         self.dispatcher = dispatcher
         self._completion_scores = {
@@ -22,9 +23,14 @@ class ScoreEngine:
             switch["id"]: switch.get("activation_score", 0)
             for switch in switches
         }
+        self._combo_bonuses = {
+            combo["id"]: (combo["bonus_score"], combo["repeat_bonus"])
+            for combo in combos or []
+        }
         self._total_score = 0
         dispatcher.subscribe(SwitchClosed, self.on_switch_closed)
         dispatcher.subscribe(GroupCompleted, self.on_group_completed)
+        dispatcher.subscribe(ComboCompleted, self.on_combo_completed)
 
     @property
     def total_score(self) -> int:
@@ -43,6 +49,12 @@ class ScoreEngine:
         """Add the switch's optional score when it is activated."""
         points_awarded = self._activation_scores.get(event.switch_id, 0)
         self._award("switch", event.switch_id, points_awarded)
+
+    def on_combo_completed(self, event: ComboCompleted) -> None:
+        """Award the configured bonus for a completed combo."""
+        base_bonus, repeat_bonus = self._combo_bonuses.get(event.combo_id, (0, 0))
+        points_awarded = base_bonus + repeat_bonus * (event.streak_count - 1)
+        self._award("combo", event.combo_id, points_awarded)
 
     def _award(self, source_type: str, source_id: str, points_awarded: int) -> None:
         if points_awarded == 0:

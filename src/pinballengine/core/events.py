@@ -24,6 +24,12 @@ class GroupCompleted(Event):
     group_id: str
 
 @dataclass(frozen=True)
+class ComboCompleted(Event):
+    """Represent completion of a configured group combo."""
+    combo_id: str
+    streak_count: int = 1
+
+@dataclass(frozen=True)
 class ScoreChanged(Event):
     """Represent points awarded by a scoring source."""
     source_type: str

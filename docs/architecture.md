@@ -224,15 +224,16 @@ The Group Engine supports two recognition types: ALL and SEQUENCE.
 - Only the first switch can start a new sequence.
 - Every subsequent switch activation must match the expected switch.
 - Unrelated switch activations immediately invalidate the sequence.
-- Repeated activations immediately invalidate the sequence.
-- A second activation of the entry switch indicates a rollback.
+- Repeated activations of an expected non-entry switch immediately invalidate the sequence.
+- Repeated entry activations indicate rollback by default.
+- A sequence may configure `entry_repeat_policy` as `REFRESH_TIMEOUT` so repeated entry activations refresh its inactivity timeout.
 - A rollback immediately invalidates the sequence.
 - An invalidated sequence resets immediately.
 - The event causing a failure cannot start a new attempt.
 - After failure, the sequence waits for a new entry activation.
 - A sequence completes when its final switch is activated.
 - After completion, the sequence resets automatically.
-- No sequence timeout is required in the initial implementation.
+- A sequence may configure `timeout_ms`; expiry invalidates the active sequence and emits `SequenceFailed(TIMEOUT)`.
 
 #### Sequence Failure Reasons
 
@@ -241,6 +242,7 @@ The Group Engine distinguishes the following outcomes:
 - COMPLETED: All switches were activated in the correct order.
 - ROLLBACK: The entry switch was activated again before completion.
 - WRONG_SWITCH: An unexpected switch interrupted the sequence.
+- TIMEOUT: No qualifying switch activation occurred before the configured timeout.
 
 A failed sequence may generate a SequenceFailed event
 for diagnostics and future game rules.
