@@ -4,6 +4,54 @@ import json
 import pytest
 from pinballengine.config.manager import ConfigurationManager
 
+def _valid_settings() -> dict:
+    return {
+        "max_players": 4,
+        "modes": {
+            "standard": {
+                "balls_per_player_options": [3, 5],
+                "default_balls_per_player": 3,
+            },
+            "timed": {"duration_seconds": 300, "unlimited_balls": True},
+            "one_ball": {"balls_per_player": 1},
+        },
+        "audio": {"master_volume": 80, "music_volume": 70, "effects_volume": 80},
+    }
+
+def test_load_settings(tmp_path) -> None:
+    """Verify settings for players, modes, and audio load together."""
+    settings = _valid_settings()
+    (tmp_path / "settings.json").write_text(json.dumps(settings), encoding="utf-8")
+
+    assert ConfigurationManager(tmp_path).load_settings() == settings
+
+def test_settings_reject_invalid_standard_ball_count(tmp_path) -> None:
+    """Verify standard mode defaults to one of the configured ball options."""
+    settings = _valid_settings()
+    settings["modes"]["standard"]["default_balls_per_player"] = 4
+    (tmp_path / "settings.json").write_text(json.dumps(settings), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="Invalid default balls per player"):
+        ConfigurationManager(tmp_path).load_settings()
+
+def test_settings_require_unlimited_timed_mode(tmp_path) -> None:
+    """Verify timed mode cannot accidentally impose a ball limit."""
+    settings = _valid_settings()
+    settings["modes"]["timed"]["unlimited_balls"] = False
+    (tmp_path / "settings.json").write_text(json.dumps(settings), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="must use unlimited balls"):
+        ConfigurationManager(tmp_path).load_settings()
+
+def test_settings_reject_out_of_range_volume(tmp_path) -> None:
+    """Verify audio volumes are percentages in the 0-100 range."""
+    settings = _valid_settings()
+    settings["audio"]["effects_volume"] = 101
+    (tmp_path / "settings.json").write_text(json.dumps(settings), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="Invalid effects_volume"):
+        ConfigurationManager(tmp_path).load_settings()
+
 def test_load_switches(tmp_path) -> None:
     """Verify that a valid switch configuration can be loaded."""
     data = {"switches": [{"id": "test_switch", "name": "Test Switch", "mux": 0, "channel": 0, "debounce_ms": 5, "type": "mechanical"}]}
@@ -101,6 +149,7 @@ def test_application_switch_registration(tmp_path) -> None:
     data = {"switches": [{"id": "test_switch", "name": "Test Switch", "mux": 0, "channel": 0, "debounce_ms": 5, "type": "mechanical"}]}
     (tmp_path / "switches.json").write_text(json.dumps(data), encoding="utf-8")
     (tmp_path / "groups.json").write_text(json.dumps({"groups": []}), encoding="utf-8")
+    (tmp_path / "settings.json").write_text(json.dumps(_valid_settings()), encoding="utf-8")
     application = PinballApplication(config_dir=str(tmp_path))
     application.initialize()
     application.initialize()

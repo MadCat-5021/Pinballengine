@@ -1,0 +1,21 @@
+{
+  "max_players": 4,
+  "modes": {
+    "standard": {
+      "balls_per_player_options": [3, 5],
+      "default_balls_per_player": 3
+    },
+    "timed": {
+      "duration_seconds": 300,
+      "unlimited_balls": true
+    },
+    "one_ball": {
+      "balls_per_player": 1
+    }
+  },
+  "audio": {
+    "master_volume": 80,
+    "music_volume": 70,
+    "effects_volume": 80
+  }
+}

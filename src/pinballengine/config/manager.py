@@ -8,6 +8,59 @@ class ConfigurationManager:
     def __init__(self, config_dir: str | Path = "config") -> None:
         """Initialize the configuration directory."""
         self.config_dir = Path(config_dir)
+    def load_settings(self) -> dict:
+        """Load and validate game modes and general application settings."""
+        file_path = self.config_dir / "settings.json"
+        with file_path.open("r", encoding="utf-8") as file:
+            settings = json.load(file)
+        if not isinstance(settings, dict):
+            raise ValueError("Invalid settings configuration format")
+        max_players = settings.get("max_players")
+        if type(max_players) is not int or not 1 <= max_players <= 4:
+            raise ValueError(f"Invalid maximum player count: {max_players}")
+        modes = settings.get("modes")
+        if not isinstance(modes, dict):
+            raise ValueError("Invalid game modes configuration")
+        self._validate_standard_mode(modes.get("standard"))
+        self._validate_timed_mode(modes.get("timed"))
+        self._validate_one_ball_mode(modes.get("one_ball"))
+        audio = settings.get("audio")
+        if not isinstance(audio, dict):
+            raise ValueError("Invalid audio configuration")
+        for volume_name in ("master_volume", "music_volume", "effects_volume"):
+            volume = audio.get(volume_name)
+            if type(volume) is not int or not 0 <= volume <= 100:
+                raise ValueError(f"Invalid {volume_name}: {volume}")
+        return settings
+    @staticmethod
+    def _validate_standard_mode(mode: object) -> None:
+        if not isinstance(mode, dict):
+            raise ValueError("Invalid standard mode configuration")
+        ball_options = mode.get("balls_per_player_options")
+        default_balls = mode.get("default_balls_per_player")
+        if (
+            not isinstance(ball_options, list)
+            or not ball_options
+            or any(type(value) is not int or value <= 0 for value in ball_options)
+            or len(set(ball_options)) != len(ball_options)
+        ):
+            raise ValueError("Invalid standard-mode ball options")
+        if type(default_balls) is not int or default_balls not in ball_options:
+            raise ValueError(f"Invalid default balls per player: {default_balls}")
+    @staticmethod
+    def _validate_timed_mode(mode: object) -> None:
+        if not isinstance(mode, dict):
+            raise ValueError("Invalid timed mode configuration")
+        duration_seconds = mode.get("duration_seconds")
+        unlimited_balls = mode.get("unlimited_balls")
+        if type(duration_seconds) is not int or duration_seconds <= 0:
+            raise ValueError(f"Invalid timed-mode duration: {duration_seconds}")
+        if unlimited_balls is not True:
+            raise ValueError("Timed mode must use unlimited balls")
+    @staticmethod
+    def _validate_one_ball_mode(mode: object) -> None:
+        if not isinstance(mode, dict) or mode.get("balls_per_player") != 1:
+            raise ValueError("One-ball mode must have exactly one ball per player")
     def load_switches(self) -> list[dict]:
         """Load and validate switch configuration."""
         file_path = self.config_dir / "switches.json"

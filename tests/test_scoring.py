@@ -137,3 +137,39 @@ def test_group_streak_bonus_increases_by_fixed_increment() -> None:
 
     assert [update.points_awarded for update in updates] == [250, 500]
     assert score_engine.total_score == 750
+
+
+def test_scores_are_assigned_to_the_active_player() -> None:
+    dispatcher = EventDispatcher()
+    score_engine = ScoreEngine(
+        dispatcher,
+        [],
+        [{"id": "left_sling", "activation_score": 10}],
+    )
+    score_engine.start_game([1, 2], active_player_number=1)
+    updates = []
+    dispatcher.subscribe(ScoreChanged, updates.append)
+
+    dispatcher.publish(SwitchClosed(switch_id="left_sling"))
+    dispatcher.process()
+    score_engine.set_active_player(2)
+    dispatcher.publish(SwitchClosed(switch_id="left_sling"))
+    dispatcher.process()
+
+    assert score_engine.player_scores == {1: 10, 2: 10}
+    assert [update.player_number for update in updates] == [1, 2]
+
+
+def test_game_player_scores_ignore_awards_before_game_starts() -> None:
+    dispatcher = EventDispatcher()
+    score_engine = ScoreEngine(
+        dispatcher,
+        [],
+        [{"id": "left_sling", "activation_score": 10}],
+    )
+    score_engine.configure_players([])
+
+    dispatcher.publish(SwitchClosed(switch_id="left_sling"))
+    dispatcher.process()
+
+    assert score_engine.player_scores == {}

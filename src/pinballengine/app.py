@@ -6,13 +6,21 @@ import time
 from pinballengine.config.manager import ConfigurationManager
 from pinballengine.core.dispatcher import EventDispatcher
 from pinballengine.core.events import (
+    BallDrained,
+    BallLaunched,
+    BallStaged,
     ComboCompleted,
+    GameEnded,
+    GameStarted,
     GroupCompleted,
     GroupStreakAdvanced,
+    PlayerEnrolled,
+    PlayerTurnChanged,
     ScoreChanged,
     SequenceFailed,
 )
 from pinballengine.core.combos import ComboEngine
+from pinballengine.core.game import GameEngine
 from pinballengine.core.groups import GroupEngine
 from pinballengine.core.scoring import ScoreEngine
 from pinballengine.core.streaks import GroupStreakEngine
@@ -47,6 +55,13 @@ class PinballApplication:
         self.dispatcher.subscribe(GroupCompleted, self._on_group_completed)
         self.dispatcher.subscribe(GroupStreakAdvanced, self._on_group_streak_advanced)
         self.dispatcher.subscribe(ComboCompleted, self._on_combo_completed)
+        self.dispatcher.subscribe(PlayerEnrolled, self._on_player_enrolled)
+        self.dispatcher.subscribe(GameStarted, self._on_game_started)
+        self.dispatcher.subscribe(BallStaged, self._on_ball_staged)
+        self.dispatcher.subscribe(BallLaunched, self._on_ball_launched)
+        self.dispatcher.subscribe(BallDrained, self._on_ball_drained)
+        self.dispatcher.subscribe(PlayerTurnChanged, self._on_player_turn_changed)
+        self.dispatcher.subscribe(GameEnded, self._on_game_ended)
         self.dispatcher.subscribe(SequenceFailed, self._on_sequence_failed)
         self.dispatcher.subscribe(ScoreChanged, self._on_score_changed)
         self.switches = SwitchSimulator(self.dispatcher)
@@ -57,12 +72,14 @@ class PinballApplication:
         self.group_streak_engine = None
         self.combo_engine = None
         self.score_engine = None
+        self.game_engine = None
         self._initialized = False
     def initialize(self) -> None:
         """Load configuration and initialize application components."""
         if self._initialized:
             return
         print("Initializing Pinballengine...")
+        settings = self.config.load_settings()
         switch_config = self.config.load_switches()
         for switch in switch_config:
             self.switches.register(switch["id"])
@@ -77,6 +94,7 @@ class PinballApplication:
             switch_config,
             combo_config,
         )
+        self.game_engine = GameEngine(self.dispatcher, self.score_engine, settings)
         if self.input_mode == "raspberry":
             hardware = self.config.load_hardware()
             reader = RaspberryPiMuxReader(
@@ -108,6 +126,34 @@ class PinballApplication:
         print(f"Group completed: {event.group_id}", flush=True)
 
     @staticmethod
+    def _on_player_enrolled(event: PlayerEnrolled) -> None:
+        print(f"Player {event.player_number} enrolled", flush=True)
+
+    @staticmethod
+    def _on_game_started(event: GameStarted) -> None:
+        print(f"Game started: {event.mode} ({event.player_count} players)", flush=True)
+
+    @staticmethod
+    def _on_ball_staged(event: BallStaged) -> None:
+        print(f"Ball ready: player {event.player_number}, ball {event.ball_number}", flush=True)
+
+    @staticmethod
+    def _on_ball_launched(event: BallLaunched) -> None:
+        print(f"Ball launched: player {event.player_number}, ball {event.ball_number}", flush=True)
+
+    @staticmethod
+    def _on_ball_drained(event: BallDrained) -> None:
+        print(f"Ball drained: player {event.player_number}, ball {event.ball_number}", flush=True)
+
+    @staticmethod
+    def _on_player_turn_changed(event: PlayerTurnChanged) -> None:
+        print(f"Player turn: {event.player_number}, ball {event.ball_number}", flush=True)
+
+    @staticmethod
+    def _on_game_ended(event: GameEnded) -> None:
+        print(f"Game ended: {event.reason}", flush=True)
+
+    @staticmethod
     def _on_group_streak_advanced(event: GroupStreakAdvanced) -> None:
         print(f"Group streak: {event.group_id} x{event.streak_count}", flush=True)
 
@@ -124,8 +170,9 @@ class PinballApplication:
 
     @staticmethod
     def _on_score_changed(event: ScoreChanged) -> None:
+        score_label = f"Player {event.player_number} score" if event.player_number is not None else "Score"
         print(
-            f"Score: {event.total_score} (+{event.points_awarded} from "
+            f"{score_label}: {event.total_score} (+{event.points_awarded} from "
             f"{event.source_type} {event.source_id})",
             flush=True,
         )
@@ -162,6 +209,8 @@ class PinballApplication:
             self.group_streak_engine.expire_streaks(now_ns)
         if self.combo_engine is not None:
             self.combo_engine.expire_combos(now_ns)
+        if self.game_engine is not None:
+            self.game_engine.process_time(now_ns)
         self.dispatcher.process()
     def shutdown(self) -> None:
         """Shut down application components."""

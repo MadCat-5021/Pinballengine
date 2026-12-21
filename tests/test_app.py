@@ -6,6 +6,18 @@ from pinballengine.core.events import GroupCompleted, SwitchClosed
 from pinballengine.app import PinballApplication
 from pinballengine.hardware.inputs import KeyboardSwitchInput, TerminalKeyboardSwitchInput
 
+def _write_settings(config_dir) -> None:
+    settings = {
+        "max_players": 4,
+        "modes": {
+            "standard": {"balls_per_player_options": [3, 5], "default_balls_per_player": 3},
+            "timed": {"duration_seconds": 300, "unlimited_balls": True},
+            "one_ball": {"balls_per_player": 1},
+        },
+        "audio": {"master_volume": 80, "music_volume": 70, "effects_volume": 80},
+    }
+    (config_dir / "settings.json").write_text(json.dumps(settings), encoding="utf-8")
+
 def test_initial_state() -> None:
     """Verify that a new application is not running."""
     application = PinballApplication()
@@ -57,15 +69,19 @@ def test_application_reports_completed_group(capsys, tmp_path) -> None:
         json.dumps({"groups": [{"id": "left_sling_shot", "type": "ALL", "switches": ["left_sling"], "completion_score": 300}]}),
         encoding="utf-8",
     )
+    _write_settings(tmp_path)
     application = PinballApplication(str(tmp_path))
     application.initialize()
+    application.game_engine.enroll_player()
+    application.game_engine.start_game("standard", now_ns=1_000)
+    application.dispatcher.process()
 
     application.dispatcher.publish(SwitchClosed(switch_id="left_sling"))
     application.process_events()
 
     output = capsys.readouterr().out
     assert "Group completed: left_sling_shot" in output
-    assert "Score: 300 (+300 from group left_sling_shot)" in output
+    assert "Player 1 score: 300 (+300 from group left_sling_shot)" in output
     assert application.score_engine.total_score == 300
 
 def test_application_reports_sequence_failure(capsys, tmp_path) -> None:
@@ -79,6 +95,7 @@ def test_application_reports_sequence_failure(capsys, tmp_path) -> None:
     groups = [{"id": "left_ramp", "type": "SEQUENCE", "switches": ["ramp_entry", "ramp_exit"], "completion_score": 500}]
     (tmp_path / "switches.json").write_text(json.dumps({"switches": switches}), encoding="utf-8")
     (tmp_path / "groups.json").write_text(json.dumps({"groups": groups}), encoding="utf-8")
+    _write_settings(tmp_path)
     application = PinballApplication(str(tmp_path))
     application.initialize()
 
@@ -101,14 +118,18 @@ def test_application_scores_switch_activation(capsys, tmp_path) -> None:
     }
     (tmp_path / "switches.json").write_text(json.dumps({"switches": [switch]}), encoding="utf-8")
     (tmp_path / "groups.json").write_text(json.dumps({"groups": []}), encoding="utf-8")
+    _write_settings(tmp_path)
     application = PinballApplication(str(tmp_path))
     application.initialize()
+    application.game_engine.enroll_player()
+    application.game_engine.start_game("standard", now_ns=1_000)
+    application.dispatcher.process()
 
     application.dispatcher.publish(SwitchClosed(switch_id="left_sling"))
     application.process_events()
 
     assert application.score_engine.total_score == 10
-    assert "Score: 10 (+10 from switch left_sling)" in capsys.readouterr().out
+    assert "Player 1 score: 10 (+10 from switch left_sling)" in capsys.readouterr().out
 
 def test_keyboard_mode_routes_key_events_through_application(tmp_path, monkeypatch) -> None:
     """Verify that keyboard input reaches the app's normal switch events."""
@@ -126,6 +147,7 @@ def test_keyboard_mode_routes_key_events_through_application(tmp_path, monkeypat
         json.dumps({"keys": {"a": "left_sling"}}),
         encoding="utf-8",
     )
+    _write_settings(tmp_path)
     monkeypatch.setattr(KeyboardSwitchInput, "start", lambda self: None)
     application = PinballApplication(str(tmp_path), input_mode="keyboard")
     application.initialize()
@@ -163,6 +185,7 @@ def test_raspberry_mode_can_run_mux_and_terminal_keyboard_together(tmp_path, mon
         json.dumps({"select_pins": [5, 6, 13, 19], "mux_pins": [12, 16, 20, 21]}),
         encoding="utf-8",
     )
+    _write_settings(tmp_path)
 
     class FakeReader:
         def select_channel(self, channel: int) -> None:
@@ -198,8 +221,12 @@ def test_application_awards_left_ramp_alta_curva_combo(tmp_path, capsys) -> None
     (tmp_path / "switches.json").write_text(json.dumps({"switches": switches}), encoding="utf-8")
     (tmp_path / "groups.json").write_text(json.dumps({"groups": groups}), encoding="utf-8")
     (tmp_path / "combos.json").write_text(json.dumps({"combos": combos}), encoding="utf-8")
+    _write_settings(tmp_path)
     application = PinballApplication(str(tmp_path))
     application.initialize()
+    application.game_engine.enroll_player()
+    application.game_engine.start_game("standard", now_ns=1_000)
+    application.dispatcher.process()
 
     for switch_id in ("left_ramp", "escape", "spinner", "orbit_right"):
         application.dispatcher.publish(SwitchClosed(switch_id=switch_id))
@@ -207,7 +234,7 @@ def test_application_awards_left_ramp_alta_curva_combo(tmp_path, capsys) -> None
 
     output = capsys.readouterr().out
     assert "Combo completed: left_ramp_alta_curva (streak 1)" in output
-    assert "Score: 2700 (+500 from combo left_ramp_alta_curva)" in output
+    assert "Player 1 score: 2700 (+500 from combo left_ramp_alta_curva)" in output
     assert application.score_engine.total_score == 2700
 
 def test_application_awards_repeated_right_ramp_streak(tmp_path, capsys) -> None:
@@ -223,8 +250,12 @@ def test_application_awards_repeated_right_ramp_streak(tmp_path, capsys) -> None
     }
     (tmp_path / "switches.json").write_text(json.dumps({"switches": [switch]}), encoding="utf-8")
     (tmp_path / "groups.json").write_text(json.dumps({"groups": [group]}), encoding="utf-8")
+    _write_settings(tmp_path)
     application = PinballApplication(str(tmp_path))
     application.initialize()
+    application.game_engine.enroll_player()
+    application.game_engine.start_game("standard", now_ns=1_000)
+    application.dispatcher.process()
 
     for _ in range(3):
         application.dispatcher.publish(GroupCompleted(group_id="right_ramp"))
