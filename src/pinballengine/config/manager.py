@@ -133,7 +133,9 @@ class ConfigurationManager:
             normalized_key = key.strip().lower()
             if normalized_key in seen_keys:
                 raise ValueError(f"Duplicate keyboard key: {key}")
-            if not isinstance(switch_id, str) or switch_id not in switch_ids:
+            if not isinstance(switch_id, str) or (
+                switch_id not in switch_ids and switch_id not in ("admin", "exit")
+            ):
                 raise ValueError(f"Unknown switch in keyboard mapping: {switch_id}")
             seen_keys.add(normalized_key)
         return mappings

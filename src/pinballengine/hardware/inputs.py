@@ -33,14 +33,21 @@ class SwitchInputSource(Protocol):
 class KeyboardSwitchInput:
     """Translate configured key presses and releases into switch changes."""
 
-    def __init__(self, switches: SwitchSimulator, key_mapping: Mapping[str, str]) -> None:
+    def __init__(
+        self,
+        switches: SwitchSimulator,
+        key_mapping: Mapping[str, str],
+        actions: Mapping[str, Callable[[], None]] | None = None,
+    ) -> None:
         self.switches = switches
+        self._actions = dict(actions or {})
         self._key_mapping: dict[str, str] = {}
         for key, switch_id in key_mapping.items():
             normalized_key = key.strip().lower()
             if not normalized_key or normalized_key in self._key_mapping:
                 raise ValueError(f"Invalid or duplicate keyboard key: {key}")
-            switches.is_closed(switch_id)
+            if switch_id not in self._actions:
+                switches.is_closed(switch_id)
             self._key_mapping[normalized_key] = switch_id
         self._pending: SimpleQueue[tuple[str, bool]] = SimpleQueue()
         self._listener = None
@@ -73,6 +80,11 @@ class KeyboardSwitchInput:
             except Empty:
                 return
             switch_id = self._key_mapping[key]
+            action = self._actions.get(switch_id)
+            if action is not None:
+                if pressed:
+                    action()
+                continue
             if pressed:
                 self.switches.close(switch_id)
             else:
@@ -106,14 +118,17 @@ class TerminalKeyboardSwitchInput:
         *,
         key_reader: Callable[[], str | None] | None = None,
         stream: TextIO | None = None,
+        actions: Mapping[str, Callable[[], None]] | None = None,
     ) -> None:
         self.switches = switches
+        self._actions = dict(actions or {})
         self._key_mapping: dict[str, str] = {}
         for key, switch_id in key_mapping.items():
             normalized_key = key.strip().lower()
             if len(normalized_key) != 1 or normalized_key in self._key_mapping:
                 raise ValueError(f"Terminal keys must be unique single characters: {key}")
-            switches.is_closed(switch_id)
+            if switch_id not in self._actions:
+                switches.is_closed(switch_id)
             self._key_mapping[normalized_key] = switch_id
         self._key_reader = key_reader
         self._stream = stream or sys.stdin
@@ -162,6 +177,11 @@ class TerminalKeyboardSwitchInput:
                 raise KeyboardInterrupt
             switch_id = self._key_mapping.get(key.lower())
             if switch_id is not None:
+                action = self._actions.get(switch_id)
+                if action is not None:
+                    print(f"Key {key!r} -> action {switch_id}", flush=True)
+                    action()
+                    continue
                 print(f"Key {key!r} -> switch {switch_id}", flush=True)
                 self.switches.close(switch_id)
                 self.switches.open(switch_id)

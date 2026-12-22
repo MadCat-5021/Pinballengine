@@ -326,6 +326,30 @@ def test_app_loop_executes_attract_timeout(tmp_path, monkeypatch) -> None:
 
     assert application.mode_controller.mode is AppMode.PASSIVE
 
+def test_admin_keyboard_shortcuts_open_and_close_admin(tmp_path, monkeypatch) -> None:
+    """Verify keyboard action mappings control Admin without fake switches."""
+    switch = {"id": "left_sling", "name": "Left Sling", "mux": 0, "channel": 0, "debounce_ms": 5, "type": "mechanical"}
+    (tmp_path / "switches.json").write_text(json.dumps({"switches": [switch]}), encoding="utf-8")
+    (tmp_path / "groups.json").write_text(json.dumps({"groups": []}), encoding="utf-8")
+    (tmp_path / "keyboard.json").write_text(
+        json.dumps({"keys": {"[": "admin", "]": "exit"}}),
+        encoding="utf-8",
+    )
+    _write_settings(tmp_path)
+    monkeypatch.setattr(KeyboardSwitchInput, "start", lambda self: None)
+    application = PinballApplication(str(tmp_path), input_mode="keyboard")
+    application.initialize()
+
+    application.input_source.handle_key("[", True)
+    application.process_events()
+    assert application.mode_controller.mode is AppMode.ADMIN
+
+    application.input_source.handle_key("]", True)
+    application.process_events()
+    assert application.mode_controller.mode is AppMode.ATTRACT
+    assert application.switches.switch_count == 1
+    application.shutdown()
+
 
 def test_new_game_can_start_after_highscore_returns_to_passive(tmp_path) -> None:
     """Verify ending one game and returning to passive permits another game."""

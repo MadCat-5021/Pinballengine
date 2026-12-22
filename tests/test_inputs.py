@@ -75,6 +75,27 @@ def test_terminal_key_pulses_switch_and_publishes_both_events(capsys) -> None:
     assert capsys.readouterr().out == "Key 'a' -> switch left_sling\n"
 
 
+def test_terminal_keyboard_dispatches_admin_actions() -> None:
+    dispatcher = EventDispatcher()
+    switches = SwitchSimulator(dispatcher)
+    actions_triggered = []
+    keys = iter(("[", "]", None))
+    terminal = TerminalKeyboardSwitchInput(
+        switches,
+        {"[": "admin", "]": "exit"},
+        key_reader=lambda: next(keys),
+        actions={
+            "admin": lambda: actions_triggered.append("admin"),
+            "exit": lambda: actions_triggered.append("exit"),
+        },
+    )
+
+    terminal.poll()
+
+    assert actions_triggered == ["admin", "exit"]
+    assert switches.switch_count == 0
+
+
 def test_terminal_input_stops_reading_after_eof() -> None:
     dispatcher = EventDispatcher()
     switches = SwitchSimulator(dispatcher)

@@ -2,6 +2,7 @@
 
 import argparse
 import time
+from collections.abc import Callable
 
 from pinballengine.config.manager import ConfigurationManager
 from pinballengine.core.dispatcher import EventDispatcher
@@ -127,11 +128,19 @@ class PinballApplication:
             )
         if self.input_mode == "keyboard" or self.keyboard_input == "desktop":
             self._add_input_source(
-                KeyboardSwitchInput(self.switches, self.config.load_keyboard_mapping())
+                KeyboardSwitchInput(
+                    self.switches,
+                    self.config.load_keyboard_mapping(),
+                    actions=self._keyboard_actions(),
+                )
             )
         elif self.input_mode == "terminal" or self.keyboard_input == "terminal":
             self._add_input_source(
-                TerminalKeyboardSwitchInput(self.switches, self.config.load_keyboard_mapping())
+                TerminalKeyboardSwitchInput(
+                    self.switches,
+                    self.config.load_keyboard_mapping(),
+                    actions=self._keyboard_actions(),
+                )
             )
         self.mode_controller.finish_boot()
         self._initialized = True
@@ -206,6 +215,20 @@ class PinballApplication:
         self.input_sources.append(source)
         if self.input_source is None:
             self.input_source = source
+
+    def _keyboard_actions(self) -> dict[str, Callable[[], None]]:
+        return {
+            "admin": self._open_admin_from_keyboard,
+            "exit": self._close_admin_from_keyboard,
+        }
+
+    def _open_admin_from_keyboard(self) -> None:
+        if self.mode_controller.mode in (AppMode.ATTRACT, AppMode.PASSIVE, AppMode.ATTENTIVE):
+            self.mode_controller.open_admin()
+
+    def _close_admin_from_keyboard(self) -> None:
+        if self.mode_controller.mode is AppMode.ADMIN:
+            self.mode_controller.close_admin()
 
     def run(self) -> None:
         """Run the application."""

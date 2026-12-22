@@ -92,7 +92,8 @@ Run the keyboard simulator in a terminal during development:
 
 `config/keyboard.json` maps single-character keys to switch IDs. Each keypress
 generates a short close/open pulse, which lets the game logic be exercised from
-a terminal. Press `Ctrl+C` to stop the app.
+a terminal. The reserved targets `admin` and `exit` invoke application actions
+instead of switch events. Press `Ctrl+C` to stop the app.
 
 On the Raspberry Pi, the four muxes can run alongside terminal keyboard input:
 

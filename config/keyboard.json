@@ -13,6 +13,8 @@
         "c": "drain",
         "n": "enroll",
         "m": "start",
+        "[": "admin",
+        "]": "exit",
         "1": "gate_1",
         "2": "gate_2",
         "3": "gate_3",

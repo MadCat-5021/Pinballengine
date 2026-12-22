@@ -105,6 +105,15 @@ def test_load_keyboard_mapping(tmp_path) -> None:
 
     assert ConfigurationManager(tmp_path).load_keyboard_mapping() == {"a": "test_switch"}
 
+def test_load_keyboard_mapping_accepts_admin_actions(tmp_path) -> None:
+    """Verify admin and exit targets are actions, not hardware switches."""
+    switch = {"id": "test_switch", "name": "Test Switch", "mux": 0, "channel": 0, "debounce_ms": 5, "type": "mechanical"}
+    (tmp_path / "switches.json").write_text(json.dumps({"switches": [switch]}), encoding="utf-8")
+    mappings = {"[": "admin", "]": "exit"}
+    (tmp_path / "keyboard.json").write_text(json.dumps({"keys": mappings}), encoding="utf-8")
+
+    assert ConfigurationManager(tmp_path).load_keyboard_mapping() == mappings
+
 def test_load_hardware_configuration(tmp_path) -> None:
     """Verify the four shared address and four mux signal pins are validated."""
     hardware = {
