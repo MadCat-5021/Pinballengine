@@ -19,6 +19,7 @@ def _write_settings(config_dir, *, controls: bool = False) -> None:
         "app_modes": {
             "attract_duration_seconds": 5,
             "passive_idle_timeout_seconds": 30,
+            "attentive_idle_timeout_seconds": 10,
             "highscore_duration_seconds": 5,
             "admin_hold_duration_seconds": 5,
         },
@@ -324,6 +325,40 @@ def test_app_loop_executes_attract_timeout(tmp_path, monkeypatch) -> None:
     application.process_events()
 
     assert application.mode_controller.mode is AppMode.PASSIVE
+
+
+def test_new_game_can_start_after_highscore_returns_to_passive(tmp_path) -> None:
+    """Verify ending one game and returning to passive permits another game."""
+    switches = [
+        {"id": switch_id, "name": switch_id, "mux": 0, "channel": channel, "debounce_ms": 5, "type": "mechanical"}
+        for channel, switch_id in enumerate(("start", "enroll", "plunger", "drain"))
+    ]
+    (tmp_path / "switches.json").write_text(json.dumps({"switches": switches}), encoding="utf-8")
+    (tmp_path / "groups.json").write_text(json.dumps({"groups": []}), encoding="utf-8")
+    _write_settings(tmp_path, controls=True)
+    application = PinballApplication(str(tmp_path))
+    application.initialize()
+
+    application.game_engine.enroll_player()
+    application.game_engine.start_game("one_ball")
+    application.dispatcher.process()
+    application.game_engine.launch_ball()
+    application.game_engine.drain_ball()
+    application.dispatcher.process()
+    assert application.mode_controller.mode is AppMode.HIGHSCORE
+
+    application.mode_controller.finish_highscore()
+    application.dispatcher.process()
+    assert application.mode_controller.mode is AppMode.PASSIVE
+    assert application.game_engine.is_game_over is False
+    assert application.game_engine.players == []
+
+    application.game_engine.enroll_player()
+    application.game_engine.start_game("one_ball")
+    application.dispatcher.process()
+
+    assert application.game_engine.is_game_started is True
+    assert application.game_engine.players == [1]
 
 def test_keyboard_controls_enroll_start_launch_and_advance_player(tmp_path, monkeypatch) -> None:
     """Verify keyboard buttons drive the multiplayer game lifecycle."""

@@ -40,6 +40,7 @@ class GameEngine:
         self.timer_deadline_ns: int | None = None
         self.is_game_started = False
         self.is_game_over = False
+        self.last_game_scores: dict[int, int] = {}
         self.is_ball_staged = False
         self.is_ball_in_play = False
         self.is_roster_locked = False
@@ -202,6 +203,28 @@ class GameEngine:
             and current_time_ns >= self.timer_deadline_ns
         ):
             self._end_game("TIME_LIMIT", current_time_ns)
+
+    def reset_for_next_game(self) -> None:
+        """Clear the completed session after its highscore presentation ends."""
+        if not self.is_game_over:
+            return
+        self.last_game_scores = self.score_engine.player_scores
+        self.score_engine.configure_players([])
+        self.players.clear()
+        self.mode = None
+        self.balls_per_player = None
+        self.current_player_number = None
+        self.current_ball_number = None
+        self.started_at_ns = None
+        self.timer_deadline_ns = None
+        self.is_game_started = False
+        self.is_game_over = False
+        self.is_ball_staged = False
+        self.is_ball_in_play = False
+        self.is_roster_locked = False
+        self._player_index = 0
+        self._enroll_button_pressed = False
+        self._start_button_pressed = False
 
     def _advance_turn(self, timestamp_ns: int) -> None:
         if self.mode == "timed":

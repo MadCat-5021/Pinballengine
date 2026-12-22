@@ -140,9 +140,14 @@ class PinballApplication:
     def _on_group_completed(event: GroupCompleted) -> None:
         print(f"Group completed: {event.group_id}", flush=True)
 
-    @staticmethod
-    def _on_app_mode_changed(event: AppModeChanged) -> None:
+    def _on_app_mode_changed(self, event: AppModeChanged) -> None:
         print(f"App mode: {event.previous_mode} -> {event.current_mode}", flush=True)
+        if (
+            event.previous_mode == "HIGHSCORE"
+            and event.current_mode == "PASSIVE"
+            and self.game_engine is not None
+        ):
+            self.game_engine.reset_for_next_game()
 
     @staticmethod
     def _on_player_enrolled(event: PlayerEnrolled) -> None:

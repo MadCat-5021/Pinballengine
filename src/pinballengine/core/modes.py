@@ -42,6 +42,7 @@ class AppModeController:
         mode_settings = mode_settings or {}
         self.attract_duration_seconds = mode_settings.get("attract_duration_seconds", 5)
         self.passive_idle_timeout_seconds = mode_settings.get("passive_idle_timeout_seconds", 30)
+        self.attentive_idle_timeout_seconds = mode_settings.get("attentive_idle_timeout_seconds", 10)
         self.highscore_duration_seconds = mode_settings.get("highscore_duration_seconds", 5)
         self.admin_hold_duration_seconds = mode_settings.get("admin_hold_duration_seconds", 5)
         self.admin_hold_switch_ids = tuple(admin_hold_switch_ids or ())
@@ -58,6 +59,7 @@ class AppModeController:
         """Apply validated presentation durations and the Admin button chord."""
         self.attract_duration_seconds = mode_settings["attract_duration_seconds"]
         self.passive_idle_timeout_seconds = mode_settings["passive_idle_timeout_seconds"]
+        self.attentive_idle_timeout_seconds = mode_settings["attentive_idle_timeout_seconds"]
         self.highscore_duration_seconds = mode_settings["highscore_duration_seconds"]
         self.admin_hold_duration_seconds = mode_settings["admin_hold_duration_seconds"]
         self.admin_hold_switch_ids = tuple(admin_hold_switch_ids or ())
@@ -146,6 +148,12 @@ class AppModeController:
             >= self.passive_idle_timeout_seconds * 1_000_000_000
         ):
             self.on_idle_timeout()
+        elif (
+            self.mode == AppMode.ATTENTIVE
+            and current_time_ns - self._last_activity_at_ns
+            >= self.attentive_idle_timeout_seconds * 1_000_000_000
+        ):
+            self._transition(AppMode.PASSIVE, allowed_from=(AppMode.ATTENTIVE,), timestamp_ns=current_time_ns)
         elif (
             self.mode == AppMode.HIGHSCORE
             and current_time_ns - self._entered_at_ns

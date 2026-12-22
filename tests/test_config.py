@@ -18,6 +18,7 @@ def _valid_settings() -> dict:
         "app_modes": {
             "attract_duration_seconds": 5,
             "passive_idle_timeout_seconds": 30,
+            "attentive_idle_timeout_seconds": 10,
             "highscore_duration_seconds": 5,
             "admin_hold_duration_seconds": 5,
         },

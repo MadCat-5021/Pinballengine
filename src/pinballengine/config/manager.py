@@ -60,6 +60,7 @@ class ConfigurationManager:
         for duration_name in (
             "attract_duration_seconds",
             "passive_idle_timeout_seconds",
+            "attentive_idle_timeout_seconds",
             "highscore_duration_seconds",
             "admin_hold_duration_seconds",
         ):

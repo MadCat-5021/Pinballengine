@@ -81,6 +81,7 @@ def test_configured_mode_durations_and_admin_chord_are_loaded() -> None:
         {
             "attract_duration_seconds": 5,
             "passive_idle_timeout_seconds": 30,
+            "attentive_idle_timeout_seconds": 10,
             "highscore_duration_seconds": 5,
             "admin_hold_duration_seconds": 5,
         },
@@ -180,3 +181,28 @@ def test_releasing_admin_chord_cancels_hold_timer() -> None:
     controller.process_time(6_000_000_000)
 
     assert controller.mode is AppMode.ATTENTIVE
+
+
+def test_attentive_mode_returns_to_passive_after_ten_seconds() -> None:
+    dispatcher = EventDispatcher()
+    controller = AppModeController(
+        dispatcher,
+        {
+            "attract_duration_seconds": 5,
+            "passive_idle_timeout_seconds": 30,
+            "attentive_idle_timeout_seconds": 10,
+            "highscore_duration_seconds": 5,
+            "admin_hold_duration_seconds": 5,
+        },
+        clock_ns=lambda: 0,
+    )
+    controller.finish_boot(now_ns=0)
+    controller.finish_attract(now_ns=5_000_000_000)
+    dispatcher.publish(SwitchClosed(switch_id="left_sling", timestamp_ns=6_000_000_000))
+    dispatcher.process()
+
+    controller.process_time(15_999_999_999)
+    assert controller.mode is AppMode.ATTENTIVE
+    controller.process_time(16_000_000_000)
+
+    assert controller.mode is AppMode.PASSIVE
