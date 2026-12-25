@@ -7,6 +7,14 @@
             "streak_window_ms": 8000,
             "bonus_score": 500,
             "repeat_bonus": 250
+        },
+        {
+            "id": "left_ramp_right_ramp_alta_curva",
+            "groups": ["left_ramp", "right_ramp", "alta_curva"],
+            "window_ms": 15000,
+            "streak_window_ms": 8000,
+            "bonus_score": 2500,
+            "repeat_bonus": 500
         }
     ]
 }
