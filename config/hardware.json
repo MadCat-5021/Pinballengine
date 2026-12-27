@@ -1,0 +1,6 @@
+{
+  "select_pins": [17, 27, 22, 23],
+  "mux_pins": [5, 6, 13, 19],
+  "active_low": true,
+  "settle_time_us": 10
+}

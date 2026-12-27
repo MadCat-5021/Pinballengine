@@ -35,8 +35,9 @@ class RaspberryPiMuxReader:
             time.sleep(self._settle_time)
 
     def read_mux(self, mux: int) -> bool:
-        """Return the electrical level on a mux signal pin."""
-        return bool(self._mux_inputs[mux].value)
+        """Return the electrical HIGH/LOW level on a mux signal pin."""
+        value = bool(self._mux_inputs[mux].value)
+        return not value if self._mux_inputs[mux].pull_up else value
 
     def close(self) -> None:
         """Release all GPIO devices."""
