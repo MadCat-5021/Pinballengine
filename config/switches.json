@@ -3,8 +3,8 @@
         {
             "id": "left_sling",
             "name": "Left Slingshot",
-            "mux": 0,
-            "channel": 0,
+            "mux": 2,
+            "channel": 6,
             "debounce_ms": 20,
             "type": "mechanical",
             "activation_score": 10
@@ -12,8 +12,8 @@
         {
             "id": "right_sling",
             "name": "Right Slingshot",
-            "mux": 0,
-            "channel": 1,
+            "mux": 2,
+            "channel": 3,
             "debounce_ms": 5,
             "type": "mechanical",
             "activation_score": 10
@@ -21,40 +21,40 @@
         {
             "id": "left_ramp",
             "name": "Left Ramp Entry",
-            "mux": 0,
-            "channel": 2,
+            "mux": 3,
+            "channel": 1,
             "debounce_ms": 10,
             "type": "mechanical"
         },
         {
             "id": "right_ramp",
             "name": "Right Ramp Entry",
-            "mux": 0,
-            "channel": 3,
+            "mux": 2,
+            "channel": 8,
             "debounce_ms": 5,
             "type": "mechanical"
         },
         {
             "id": "orbit_front",
             "name": "Orbit front",
-            "mux": 0,
-            "channel": 4,
+            "mux": 2,
+            "channel": 9,
             "debounce_ms": 5,
             "type": "mechanical"
         },
         {
             "id": "orbit_rear",
             "name": "Orbit rear",
-            "mux": 0,
-            "channel": 5,
+            "mux": 2,
+            "channel": 11,
             "debounce_ms": 5,
             "type": "mechanical"
         },
         {
             "id": "gate_1",
             "name": "Gate 1",
-            "mux": 0,
-            "channel": 6,
+            "mux": 1,
+            "channel": 1,
             "debounce_ms": 5,
             "type": "mechanical",
             "activation_score": 50
@@ -62,8 +62,8 @@
         {
             "id": "gate_2",
             "name": "Gate 2",
-            "mux": 0,
-            "channel": 7,
+            "mux": 1,
+            "channel": 2,
             "debounce_ms": 5,
             "type": "mechanical",
             "activation_score": 50
@@ -71,8 +71,8 @@
         {
             "id": "gate_3",
             "name": "Gate 3",
-            "mux": 0,
-            "channel": 8,
+            "mux": 1,
+            "channel": 3,
             "debounce_ms": 5,
             "type": "mechanical",
             "activation_score": 50
@@ -80,8 +80,8 @@
         {
             "id": "gate_4",
             "name": "Gate 4",
-            "mux": 0,
-            "channel": 9,
+            "mux": 1,
+            "channel": 4,
             "debounce_ms": 5,
             "type": "mechanical",
             "activation_score": 50
@@ -89,8 +89,8 @@
         {
             "id": "tire_1",
             "name": "Tire 1",
-            "mux": 0,
-            "channel": 10,
+            "mux": 1,
+            "channel": 9,
             "debounce_ms": 5,
             "type": "mechanical",
             "activation_score": 30
@@ -98,8 +98,8 @@
         {
             "id": "tire_2",
             "name": "tire 2",
-            "mux": 0,
-            "channel": 11,
+            "mux": 1,
+            "channel": 8,
             "debounce_ms": 5,
             "type": "mechanical",
             "activation_score": 30
@@ -107,8 +107,8 @@
         {
             "id": "tire_3",
             "name": "Tire 3",
-            "mux": 0,
-            "channel": 12,
+            "mux": 1,
+            "channel": 7,
             "debounce_ms": 5,
             "type": "mechanical",
             "activation_score": 30
@@ -116,8 +116,8 @@
         {
             "id": "tire_4",
             "name": "Tire 4",
-            "mux": 0,
-            "channel": 13,
+            "mux": 1,
+            "channel": 6,
             "debounce_ms": 5,
             "type": "mechanical",
             "activation_score": 30
@@ -125,8 +125,8 @@
         {
             "id": "escape",
             "name": "Escape lane",
-            "mux": 0,
-            "channel": 14,
+            "mux": 2,
+            "channel": 7,
             "debounce_ms": 5,
             "type": "mechanical",
             "activation_score": 100
@@ -135,7 +135,7 @@
             "id": "drop_1",
             "name": "Drop 1",
             "mux": 1,
-            "channel": 0,
+            "channel": 13,
             "debounce_ms": 5,
             "type": "mechanical",
             "activation_score": 40
@@ -144,7 +144,7 @@
             "id": "drop_2",
             "name": "Drop 2",
             "mux": 1,
-            "channel": 1,
+            "channel": 12,
             "debounce_ms": 5,
             "type": "mechanical",
             "activation_score": 40
@@ -153,7 +153,7 @@
             "id": "drop_3",
             "name": "Drop 3",
             "mux": 1,
-            "channel": 2,
+            "channel": 11,
             "debounce_ms": 5,
             "type": "mechanical",
             "activation_score": 40
@@ -162,7 +162,7 @@
             "id": "drop_4",
             "name": "Drop 4",
             "mux": 1,
-            "channel": 3,
+            "channel": 10,
             "debounce_ms": 5,
             "type": "mechanical",
             "activation_score": 40
@@ -170,8 +170,8 @@
         {
             "id": "orbit_right",
             "name": "Orbit Right",
-            "mux": 1,
-            "channel": 4,
+            "mux": 2,
+            "channel": 15,
             "debounce_ms": 5,
             "type": "mechanical",
             "activation_score": 20
@@ -179,8 +179,8 @@
         {
             "id": "spinner",
             "name": "Spinner",
-            "mux": 1,
-            "channel": 5,
+            "mux": 3,
+            "channel": 2,
             "debounce_ms": 5,
             "type": "mechanical",
             "activation_score": 10
@@ -188,32 +188,32 @@
         {
             "id": "enroll",
             "name": "Enroll",
-            "mux": 1,
-            "channel": 6,
+            "mux": 0,
+            "channel": 0,
             "debounce_ms": 5,
             "type": "mechanical"
         },
         {
             "id": "start",
             "name": "Start",
-            "mux": 1,
-            "channel": 7,
+            "mux": 0,
+            "channel": 1,
             "debounce_ms": 5,
             "type": "mechanical"
         },
         {
             "id": "trough",
             "name": "Trough",
-            "mux": 1,
-            "channel": 8,
+            "mux": 2,
+            "channel": 13,
             "debounce_ms": 20,
             "type": "mechanical"
         },
         {
             "id": "plunger",
             "name": "Plunger",
-            "mux": 1,
-            "channel": 9,
+            "mux": 2,
+            "channel": 12,
             "debounce_ms": 20,
             "type": "mechanical"
         },
@@ -221,7 +221,87 @@
             "id": "drain",
             "name": "Drain",
             "mux": 1,
+            "channel": 5,
+            "debounce_ms": 20,
+            "type": "mechanical"
+        },
+        {
+            "id": "pop1",
+            "name": "Pop 1",
+            "mux": 1,
+            "channel": 14,
+            "debounce_ms": 20,
+            "type": "mechanical"
+        },
+        {
+            "id": "pop2",
+            "name": "Pop 2",
+            "mux": 1,
+            "channel": 15,
+            "debounce_ms": 20,
+            "type": "mechanical"
+        },
+        {
+            "id": "pop3",
+            "name": "Pop 3",
+            "mux": 2,
+            "channel": 0,
+            "debounce_ms": 20,
+            "type": "mechanical"
+        },
+        {
+            "id": "outlane_left",
+            "name": "Outlane Left",
+            "mux": 2,
+            "channel": 5,
+            "debounce_ms": 20,
+            "type": "mechanical"
+        },
+        {
+            "id": "outlane_right",
+            "name": "Outlane Right",
+            "mux": 2,
+            "channel": 1,
+            "debounce_ms": 20,
+            "type": "mechanical"
+        },
+        {
+            "id": "inlane_left",
+            "name": "Inlane Left",
+            "mux": 2,
+            "channel": 4,
+            "debounce_ms": 20,
+            "type": "mechanical"
+        },
+        {
+            "id": "inlane_right",
+            "name": "Inlane Right",
+            "mux": 2,
+            "channel": 2,
+            "debounce_ms": 20,
+            "type": "mechanical"
+        },
+        {
+            "id": "uturn",
+            "name": "U-Turn",
+            "mux": 2,
             "channel": 10,
+            "debounce_ms": 20,
+            "type": "mechanical"
+        },
+        {
+            "id": "tunnel",
+            "name": "Tunnel",
+            "mux": 2,
+            "channel": 14,
+            "debounce_ms": 20,
+            "type": "mechanical"
+        },
+        {
+            "id": "switchback",
+            "name": "Switchback",
+            "mux": 3,
+            "channel": 0,
             "debounce_ms": 20,
             "type": "mechanical"
         }
