@@ -100,6 +100,9 @@ On the Raspberry Pi, the four muxes can run alongside terminal keyboard input:
     pip install -e ".[raspberry]"
     pinballengine --input raspberry --keyboard-input terminal
 
+The Raspberry Pi 4B adapter uses `lgpio` and `/dev/gpiochip0`; the user running
+the application must have permission to access that device.
+
 This terminal keyboard source reads from the terminal that launched the app.
 For a Raspberry Pi desktop session, install the keyboard extra and use the
 desktop keyboard listener instead:

@@ -16,7 +16,7 @@ dev = [
     "ruff>=0.8"
 ]
 keyboard = ["pynput>=1.7"]
-raspberry = ["gpiozero>=2.0"]
+raspberry = ["lgpio>=0.2.2.0"]
 
 [project.scripts]
 pinballengine = "pinballengine.app:main"
