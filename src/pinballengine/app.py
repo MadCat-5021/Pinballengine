@@ -3,6 +3,8 @@
 import argparse
 import time
 from collections.abc import Callable
+from pathlib import Path
+from typing import TYPE_CHECKING
 
 from pinballengine.config.manager import ConfigurationManager
 from pinballengine.core.dispatcher import EventDispatcher
@@ -37,6 +39,10 @@ from pinballengine.hardware.inputs import (
 from pinballengine.hardware.raspberry_mux import RaspberryPiMuxReader
 from pinballengine.hardware.simulator.switches import SwitchSimulator
 
+if TYPE_CHECKING:
+    from pinballengine.presentation.display_manager import DisplayManager
+
+
 class PinballApplication:
     """Manage application initialization, execution, and shutdown."""
     def __init__(
@@ -44,6 +50,7 @@ class PinballApplication:
         config_dir: str = "config",
         input_mode: str = "simulator",
         keyboard_input: str = "none",
+        display: bool = False,
     ) -> None:
         """Initialize application state and components."""
         if input_mode not in ("simulator", "keyboard", "terminal", "raspberry"):
@@ -55,6 +62,9 @@ class PinballApplication:
         self.is_running = False
         self.input_mode = input_mode
         self.keyboard_input = keyboard_input
+        self.display_enabled = display
+        self.display_manager: DisplayManager | None = None
+        self._boot_deadline_ns: int | None = None
         self.dispatcher = EventDispatcher()
         self.dispatcher.subscribe(GroupCompleted, self._on_group_completed)
         self.dispatcher.subscribe(AppModeChanged, self._on_app_mode_changed)
@@ -142,7 +152,8 @@ class PinballApplication:
                     actions=self._keyboard_actions(),
                 )
             )
-        self.mode_controller.finish_boot()
+        if self.display_manager is None:
+            self.mode_controller.finish_boot()
         self._initialized = True
 
     @staticmethod
@@ -151,6 +162,8 @@ class PinballApplication:
 
     def _on_app_mode_changed(self, event: AppModeChanged) -> None:
         print(f"App mode: {event.previous_mode} -> {event.current_mode}", flush=True)
+        if self.display_manager is not None:
+            self.display_manager.show_mode(event.current_mode)
         if (
             event.previous_mode == "HIGHSCORE"
             and event.current_mode == "PASSIVE"
@@ -233,10 +246,22 @@ class PinballApplication:
     def run(self) -> None:
         """Run the application."""
         try:
+            if self.display_enabled:
+                try:
+                    from pinballengine.presentation.display_manager import DisplayManager
+                except ModuleNotFoundError as error:
+                    if error.name and error.name.startswith("PySide6"):
+                        raise RuntimeError(
+                            "Display requires the 'display' optional dependency"
+                        ) from error
+                    raise
+                self.display_manager = DisplayManager(Path("assets/images/boot-splash.jpg"))
+                self.display_manager.start()
+                self._boot_deadline_ns = time.monotonic_ns() + 2_000_000_000
             self.initialize()
             self.is_running = True
             print("Pinballengine started.")
-            if not self.input_sources:
+            if not self.input_sources and self.display_manager is None:
                 self.process_events()
             else:
                 while self.is_running:
@@ -246,6 +271,16 @@ class PinballApplication:
             self.shutdown()
     def process_events(self) -> None:
         """Process pending application events."""
+        if self.display_manager is not None:
+            if not self.display_manager.poll():
+                self.is_running = False
+                return
+            if self.mode_controller.mode is AppMode.BOOT:
+                now_ns = time.monotonic_ns()
+                if self._boot_deadline_ns is not None and now_ns >= self._boot_deadline_ns:
+                    self.mode_controller.finish_boot(now_ns)
+                    self.dispatcher.process()
+                return
         for source in self.input_sources:
             source.poll()
         self.dispatcher.process()
@@ -268,6 +303,9 @@ class PinballApplication:
             source.stop()
         self.input_sources.clear()
         self.input_source = None
+        if self.display_manager is not None:
+            self.display_manager.close()
+            self.display_manager = None
         print("Pinballengine stopped.")
 
 def main() -> None:
@@ -285,8 +323,17 @@ def main() -> None:
         default="none",
         help="add keyboard input alongside Raspberry Pi mux input",
     )
+    parser.add_argument(
+        "--display",
+        action="store_true",
+        help="show the full-screen display in the local graphical session",
+    )
     args = parser.parse_args()
-    application = PinballApplication(input_mode=args.input, keyboard_input=args.keyboard_input)
+    application = PinballApplication(
+        input_mode=args.input,
+        keyboard_input=args.keyboard_input,
+        display=args.display,
+    )
     application.run()
 
 if __name__ == "__main__":

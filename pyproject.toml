@@ -17,6 +17,7 @@ dev = [
 ]
 keyboard = ["pynput>=1.7"]
 raspberry = ["lgpio>=0.2.2.0"]
+display = ["PySide6-Essentials>=6.8"]
 
 [project.scripts]
 pinballengine = "pinballengine.app:main"

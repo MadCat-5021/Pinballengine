@@ -135,6 +135,34 @@ The default app API remains in simulator mode for tests and library use. The
 command-line entry point defaults to terminal keyboard mode; use
 `--input simulator` for a one-shot, hardware-free run.
 
+#### Display
+
+For the first display test, open a terminal on the Raspberry Pi desktop in the
+repository directory and install the optional Qt display dependency. These
+instructions assume a 64-bit Pi OS (`uname -m` should report `aarch64`):
+
+    python3 -m venv ~/pinball-venv
+    ~/pinball-venv/bin/python -m pip install -e ".[display]"
+    ~/pinball-venv/bin/pinballengine --input simulator --display
+
+The full-screen window shows `assets/images/boot-splash.jpg` for at least two
+seconds, preserving its aspect ratio, followed by a basic application-mode
+label. ATTRACT currently changes to PASSIVE after five seconds, as configured
+in `config/settings.json`. The display is a first step; video, layered
+artwork, and temporary messages are not implemented yet.
+
+Press Escape while the display has focus to exit. To test real switches with
+terminal keyboard controls, install both extras and run:
+
+    ~/pinball-venv/bin/python -m pip install -e ".[display,raspberry]"
+    ~/pinball-venv/bin/pinballengine --input raspberry --keyboard-input terminal --display
+
+The keyboard controls read from the launching terminal, so give the terminal
+focus to use `n` and `m`. Switch and keyboard inputs are processed after BOOT
+finishes. Run from the repository root so the config and splash paths resolve.
+The GUI needs the Pi's graphical session; an SSH session alone does not select
+that display. Omit `--display` to retain the existing headless behavior.
+
 #### Combos
 
 `config/combos.json` defines ordered sequences of completed groups, their time

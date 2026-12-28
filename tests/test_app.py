@@ -326,6 +326,76 @@ def test_app_loop_executes_attract_timeout(tmp_path, monkeypatch) -> None:
 
     assert application.mode_controller.mode is AppMode.PASSIVE
 
+
+def test_display_boot_waits_two_seconds_before_enabling_inputs(tmp_path, monkeypatch) -> None:
+    """Keep the splash visible and do not process game inputs during BOOT."""
+    import pinballengine.app as app_module
+
+    (tmp_path / "switches.json").write_text(json.dumps({"switches": []}), encoding="utf-8")
+    (tmp_path / "groups.json").write_text(json.dumps({"groups": []}), encoding="utf-8")
+    _write_settings(tmp_path)
+
+    class FakeDisplay:
+        def __init__(self) -> None:
+            self.modes = []
+
+        def poll(self) -> bool:
+            return True
+
+        def show_mode(self, mode: str) -> None:
+            self.modes.append(mode)
+
+        def close(self) -> None:
+            pass
+
+    class FakeInput:
+        def __init__(self) -> None:
+            self.poll_count = 0
+
+        def poll(self) -> None:
+            self.poll_count += 1
+
+        def stop(self) -> None:
+            pass
+
+    application = PinballApplication(str(tmp_path), display=True)
+    display = FakeDisplay()
+    source = FakeInput()
+    application.display_manager = display
+    application._boot_deadline_ns = 2_000_000_000
+    application.initialize()
+    application.input_sources.append(source)
+
+    monkeypatch.setattr(app_module.time, "monotonic_ns", lambda: 1_999_999_999)
+    application.process_events()
+    assert application.mode_controller.mode is AppMode.BOOT
+    assert source.poll_count == 0
+
+    monkeypatch.setattr(app_module.time, "monotonic_ns", lambda: 2_000_000_000)
+    application.process_events()
+    assert application.mode_controller.mode is AppMode.ATTRACT
+    assert display.modes == ["ATTRACT"]
+    assert source.poll_count == 0
+
+    application.process_events()
+    assert source.poll_count == 1
+    application.shutdown()
+
+
+def test_display_close_stops_event_loop(tmp_path) -> None:
+    class ClosedDisplay:
+        def poll(self) -> bool:
+            return False
+
+    application = PinballApplication(str(tmp_path), display=True)
+    application.display_manager = ClosedDisplay()
+    application.is_running = True
+
+    application.process_events()
+
+    assert application.is_running is False
+
+
 def test_admin_keyboard_shortcuts_open_and_close_admin(tmp_path, monkeypatch) -> None:
     """Verify keyboard action mappings control Admin without fake switches."""
     switch = {"id": "left_sling", "name": "Left Sling", "mux": 0, "channel": 0, "debounce_ms": 5, "type": "mechanical"}
