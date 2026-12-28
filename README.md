@@ -146,9 +146,10 @@ instructions assume a 64-bit Pi OS (`uname -m` should report `aarch64`):
     ~/pinball-venv/bin/pinballengine --input simulator --display
 
 The full-screen window shows `assets/images/boot-splash.jpg` for at least two
-seconds, preserving its aspect ratio, followed by a basic application-mode
-label. ATTRACT currently changes to PASSIVE after five seconds, as configured
-in `config/settings.json`. The display is a first step; video, layered
+seconds, preserving its aspect ratio and cropping the edges as needed to fill
+the screen, followed by a basic application-mode label. ATTRACT currently
+changes to PASSIVE after five seconds, as configured in `config/settings.json`.
+The display is a first step; video, layered
 artwork, and temporary messages are not implemented yet.
 
 Press Escape while the display has focus to exit. To test real switches with

@@ -6,7 +6,7 @@ pytest.importorskip("PySide6")
 
 from PySide6.QtCore import Qt
 from PySide6.QtCore import QTimer
-from PySide6.QtGui import QColor, QImage
+from PySide6.QtGui import QColor, QImage, QPainter
 from PySide6.QtTest import QTest
 
 from pinballengine.app import PinballApplication
@@ -33,6 +33,37 @@ def test_display_renders_splash_mode_and_closes(tmp_path, monkeypatch) -> None:
 
     QTest.keyClick(display, Qt.Key.Key_Escape)
     assert not display.poll()
+
+
+@pytest.mark.parametrize(
+    ("image_size", "window_size", "first_edge", "second_edge"),
+    [
+        ((10, 20), (400, 200), (0, 0, 10, 5), (0, 15, 10, 5)),
+        ((20, 10), (200, 400), (0, 0, 5, 10), (15, 0, 5, 10)),
+    ],
+)
+def test_splash_fills_window_with_centered_crop(
+    tmp_path, monkeypatch, image_size, window_size, first_edge, second_edge
+) -> None:
+    monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
+    image = QImage(*image_size, QImage.Format.Format_RGB32)
+    image.fill(QColor("blue"))
+    painter = QPainter(image)
+    painter.fillRect(*first_edge, QColor("red"))
+    painter.fillRect(*second_edge, QColor("green"))
+    painter.end()
+    splash_path = tmp_path / "splash.png"
+    assert image.save(str(splash_path))
+
+    display = DisplayManager(splash_path)
+    display.resize(*window_size)
+    display.show()
+    display.poll()
+    rendered = display.grab().toImage()
+
+    for x, y in ((1, 1), (window_size[0] - 2, window_size[1] - 2)):
+        assert rendered.pixelColor(x, y) == QColor("blue")
+    display.close()
 
 
 def test_display_rejects_missing_splash(tmp_path, monkeypatch) -> None:

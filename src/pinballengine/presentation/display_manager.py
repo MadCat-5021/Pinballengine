@@ -49,7 +49,7 @@ class DisplayManager(QWidget):
         if self._mode == "BOOT":
             scaled = self._splash.scaled(
                 self.size(),
-                Qt.AspectRatioMode.KeepAspectRatio,
+                Qt.AspectRatioMode.KeepAspectRatioByExpanding,
                 Qt.TransformationMode.SmoothTransformation,
             )
             painter.drawPixmap(
